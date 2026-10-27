@@ -29,6 +29,192 @@ from stigma.backtest_engine import prepare_features, backtest, check_session_rul
 from stigma.macro_gate import load_macro_bias
 from stigma.execution_bridge import build_order_intent
 
+
+def _parity_fixture(n=180):
+    idx = pd.date_range('2025-01-01', periods=n, freq='h', tz='UTC')
+    return pd.DataFrame({'open':100., 'high':100.2, 'low':99.8, 'close':100.}, index=idx)
+
+
+def _forced_decision(history, **kwargs):
+    signal = None
+    if history.index[-1] == pd.Timestamp('2025-01-07 05:00', tz='UTC'):
+        signal = dict(side='LONG', entry=100., stop_loss=99., tp1=101., tp2=102.,
+                      risk=1., max_hold_bars=dynamic_time_stop(3.25), regime='OU_MEAN_REVERSION',
+                      hurst=.4, variance_ratio=.8, half_life=3.25)
+    return dict(signal=signal, reason='SUCCESS' if signal else 'SETUP_NOT_TRIGGERED',
+                regime=dict(label='OU_MEAN_REVERSION', hurst=.4, variance_ratio=.8),
+                half_life=3.25, kalman_level=100., atr=1., z_score=-2.3)
+
+
+@pytest.mark.parametrize('side', ['LONG', 'SHORT'])
+@pytest.mark.parametrize('outcome', ['stop', 'target'])
+def test_entry_bar_stop_and_target_evaluated_on_entry_candle(monkeypatch, side, outcome):
+    """The final/entry candle must be managed, including adverse SL+TP ambiguity."""
+    import stigma.decision as decisions
+    df = _parity_fixture(151)
+    df.iloc[-1] = [100., 102.5, 98.5 if outcome == 'stop' else 99.5, 100.]
+    def forced(history, **kwargs):
+        d = _forced_decision(history, **kwargs)
+        if d['signal'] and side == 'SHORT':
+            d['signal'].update(side='SHORT', stop_loss=101., tp1=99., tp2=98.)
+        return d
+    if side == 'SHORT' and outcome == 'target':
+        df.iloc[-1] = [100.,100.5,97.5,100.]
+    monkeypatch.setattr(decisions, 'evaluate_closed_bar', forced)
+    trade = backtest(df, session_type='all', strategy_mode='OU_ONLY')['trades_frame'].iloc[0]
+    assert trade['exit_time'] == str(df.index[-1])
+    assert trade['bars'] == 1
+    assert trade['exit_reason'] == ('stop' if outcome == 'stop' else 'tp2')
+    assert trade['return_r'] == (-1. if outcome == 'stop' else 1.5)
+
+
+@pytest.mark.parametrize('side', ['LONG', 'SHORT'])
+@pytest.mark.parametrize('case', ['entry_stop','entry_tp2','entry_gap_tp2','tp1_be','gap_stop','gap_tp2','time_stop','time_stop_24','tp1_time_stop'])
+def test_scanner_paper_and_backtest_end_to_end_parity(tmp_path, monkeypatch, side, case):
+    """Exercise real scanner -> pending fill -> persisted tracker against backtest.
+
+    Independent expected prices/R guard against a shared bug passing both paths.
+    Repeated polls and a restart must not count a bar twice.
+    """
+    import stigma.decision as decisions
+    import run_pipeline as pipeline
+    from stigma.execution_notifier import LivePositionTracker, LivePerformanceTracker
+    df = _parity_fixture()
+    rows = {
+        'entry_stop': [[100.,102.5,98.5,100.]],
+        'entry_tp2': [[100.,102.5,99.5,102.]],
+        'entry_gap_tp2': [[103.,105.5,102.5,105.]],
+        'tp1_be': [[100.,101.5,99.5,101.], [100.5,100.75,99.75,100.]],
+        'gap_stop': [[100.,100.5,99.5,100.], [98.,98.5,97.5,98.]],
+        'gap_tp2': [[100.,100.5,99.5,100.], [103.,103.5,102.5,103.]],
+        'time_stop': [[100.,100.5,99.5,100.]] * 6,
+        'time_stop_24': [[100.,100.5,99.5,100.]] * 24,
+        'tp1_time_stop': [[100.,101.5,99.5,101.]] + [[100.5,100.75,100.25,100.5]] * 5,
+    }[case]
+    for k, row in enumerate(rows):
+        df.iloc[150+k] = row
+    if side == 'SHORT':
+        old = df.copy()
+        df['open']=200-old.open; df['close']=200-old.close
+        df['high']=200-old.low; df['low']=200-old.high
+    def forced(history, **kwargs):
+        d = _forced_decision(history, **kwargs)
+        if d['signal'] and case == 'time_stop_24':
+            d['signal'].update(half_life=20., max_hold_bars=dynamic_time_stop(20.))
+        if d['signal'] and side == 'SHORT':
+            d['signal'].update(side='SHORT', stop_loss=101., tp1=99., tp2=98.)
+        return d
+    monkeypatch.setattr(decisions, 'evaluate_closed_bar', forced)
+    expected = backtest(df, commission=.05, session_type='all', strategy_mode='OU_ONLY',
+                        max_position_size=1.)['trades_frame'].iloc[0]
+    expected_gross = {'entry_stop':-1.,'entry_tp2':1.5,'entry_gap_tp2':1.5,'tp1_be':.5,'gap_stop':-2.,
+                      'gap_tp2':3.,'time_stop':0.,'time_stop_24':0.,'tp1_time_stop':.75}[case]
+    assert expected['return_r'] == expected_gross - .05
+    whitelist=tmp_path/'whitelist.json'
+    whitelist.write_text(json.dumps({'whitelisted_strategies':[dict(source='BINANCE', symbol='BTCUSDT',timeframe='H1',strategy_mode='OU_ONLY',mode='Autonomous',cost_parameters={'commission':.05})]}))
+    perf = LivePerformanceTracker(tmp_path/'perf.json')
+    tracker = LivePositionTracker(tmp_path/'positions.json', perf)
+    recorded = []
+    original = perf.record_closed_trade
+    def capture(t):
+        recorded.append(t.copy()); return original(t)
+    monkeypatch.setattr(perf, 'record_closed_trade', capture)
+    monkeypatch.setattr(pipeline, 'send_telegram_alert', lambda *a, **k: pytest.fail('Network alert forbidden'))
+    monkeypatch.setattr(pipeline, 'send_telegram_close_alert', lambda *a, **k: pytest.fail('Network alert forbidden'))
+    for end in range(150, len(df)+1):
+        monkeypatch.setattr(pipeline, 'fetch_binance', lambda *a, **k: df.iloc[max(0,end-350):end])
+        pipeline.scan_whitelisted_strategies(whitelist, position_tracker=tracker, send_alerts=False, verbose=False)
+        pipeline.scan_whitelisted_strategies(whitelist, position_tracker=tracker, send_alerts=False, verbose=False)
+        if end == 151:
+            tracker = LivePositionTracker(tmp_path/'positions.json', perf)
+    assert len(recorded) == 1
+    actual = recorded[0]
+    for key in ('entry_time','exit_time','exit_reason','bars','tp1_hit','tp1_exit_bar'):
+        assert actual[key] == expected[key]
+    for key in ('entry','initial_risk','exit','gross_pnl_unit','net_pnl_unit','return_r','net_pnl'):
+        assert float(actual[key]).hex() == float(expected[key]).hex()
+
+
+def test_closed_bar_inputs_bit_exact_and_future_independent():
+    from stigma.decision import evaluate_closed_bar
+    from run_pipeline import evaluate_live_entry
+    rng=np.random.default_rng(361)
+    df=_parity_fixture(420)
+    close=100.+np.cumsum(rng.normal(0,.1,len(df)))
+    df['open']=close; df['close']=close
+    df['high']=close+.2; df['low']=close-.2
+    for end in (150,349,350,351,400):
+        offline=evaluate_closed_bar(df.iloc[:end])
+        live=evaluate_live_entry(df.iloc[max(0,end-350):end])
+        assert offline['input_sha256'] == live['input_sha256']
+        assert json.dumps(offline,sort_keys=True) == json.dumps(live,sort_keys=True)
+        mutated=df.copy(); mutated.iloc[end:]*=10
+        assert evaluate_closed_bar(mutated.iloc[:end])['input_sha256'] == offline['input_sha256']
+
+
+def test_binance_requests_350_closed_bars_with_a_forming_bar(monkeypatch):
+    import stigma.data.binance_data as adapter
+    idx=pd.date_range('2025-01-01',periods=351,freq='h',tz='UTC')
+    rows=[[int(t.timestamp()*1000),'100','101','99','100','1',
+           int((t+pd.Timedelta(hours=1)).timestamp()*1000)-1,'100',1,'0','0','0'] for t in idx]
+    class Response:
+        status_code=200
+        def raise_for_status(self): pass
+        def json(self): return rows
+    limits=[]
+    def get(*args,**kwargs):
+        limits.append(kwargs['params']['limit']); return Response()
+    monkeypatch.setattr(adapter.requests,'get',get)
+    monkeypatch.setattr(adapter.time,'time',lambda:(idx[-1]+pd.Timedelta(minutes=30)).timestamp())
+    result=adapter.fetch_binance('BTCUSDT','H1',350,pause=0)
+    assert limits==[351]
+    assert result.index.equals(idx[:-1])
+
+
+def test_scanner_catchup_preserves_each_full_window(tmp_path, monkeypatch):
+    import run_pipeline as pipeline
+    from stigma.execution_notifier import LivePositionTracker, LivePerformanceTracker
+    df=_parity_fixture(510)
+    df.iloc[500]=[100.,102.5,99.5,102.]
+    lengths=[]; requested=[]; end=500
+    def decision(history,**kwargs):
+        lengths.append(len(history))
+        d=_forced_decision(history,**kwargs)
+        if history.index[-1]==df.index[499]:
+            d=_forced_decision(_parity_fixture(150),**kwargs)
+        return d
+    def fetch(sym,tf,bars,**kwargs):
+        requested.append(bars); return df.iloc[max(0,end-bars):end]
+    monkeypatch.setattr(pipeline,'fetch_binance',fetch)
+    monkeypatch.setattr(pipeline,'evaluate_live_entry',decision)
+    tracker=LivePositionTracker(tmp_path/'pos.json',LivePerformanceTracker(tmp_path/'perf.json'))
+    wl=tmp_path/'wl.json'
+    wl.write_text(json.dumps({'whitelisted_strategies':[dict(source='BINANCE',symbol='BTCUSDT',timeframe='H1',strategy_mode='OU_ONLY',mode='Autonomous')]}))
+    pipeline.scan_whitelisted_strategies(wl,position_tracker=tracker,send_alerts=False,verbose=False)
+    end=503
+    pipeline.scan_whitelisted_strategies(wl,position_tracker=tracker,send_alerts=False,verbose=False)
+    assert requested==[350,350,352]
+    assert lengths==[350,351,352]  # public decision function truncates to 350
+    assert tracker.perf_tracker.stats['total_trades']==1
+    assert tracker.last_evaluated('BTCUSDT','OU_ONLY')==str(df.index[502])
+
+
+def test_pending_intent_is_not_exported_as_an_open_position(tmp_path):
+    from stigma.execution_notifier import LivePositionTracker, LivePerformanceTracker
+    tracker=LivePositionTracker(tmp_path/'pos.json',LivePerformanceTracker(tmp_path/'perf.json'))
+    signal={**_forced_decision(_parity_fixture(150))['signal'],'symbol':'BTCUSDT',
+            'strategy_mode':'OU_ONLY','bar_time':str(_parity_fixture(150).index[-1])}
+    tracker.queue_position(signal)
+    assert json.loads((tmp_path/'pos.json').read_text())=={}
+    restarted=LivePositionTracker(tmp_path/'pos.json',tracker.perf_tracker)
+    assert restarted.has_position('BTCUSDT','OU_ONLY')
+    candle=dict(open=103.,high=103.5,low=102.5,close=103.,time='2025-01-07 06:00:00+00:00')
+    restarted.update_candle('BTCUSDT','OU_ONLY',candle)
+    opened=json.loads((tmp_path/'pos.json').read_text())
+    assert opened['BTCUSDT:OU_ONLY']['entry']==103.
+    assert opened['BTCUSDT:OU_ONLY']['status']=='OPEN'
+    assert json.loads((tmp_path/'pos.pending.json').read_text())=={}
+
 # =====================================================================
 # 1. HURST & RELAXED DUAL-FRACTAL REGIME CLASSIFICATION
 # =====================================================================

@@ -15,11 +15,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 from stigma.quant_engine import (
-    calculate_hurst_vr,
     run_kalman_filter_1d,
     yang_zhang_volatility,
-    estimate_ou_half_life,
-    evaluate_stigma_trigger,
 )
 
 def atr14(df: pd.DataFrame) -> np.ndarray:
@@ -62,7 +59,7 @@ def prepare_features(df: pd.DataFrame, *, adaptive_kalman: bool = True) -> pd.Da
     out["kalman_velocity"] = k.velocity
     out["innovation_std"] = k.innovation_std
     out["z_k"] = k.z_score
-    out["rolling_spread_std"] = pd.Series(c - k.level).rolling(60, min_periods=20).std()
+    out["rolling_spread_std"] = pd.Series(c - k.level, index=out.index).rolling(60, min_periods=20).std()
     out["ema_200"] = out["close"].ewm(span=200, adjust=False).mean()
 
     return out
@@ -126,391 +123,79 @@ def backtest(
     session_type: str = "auto",
     adaptive_kalman: bool = True,
     strategy_mode: str = "BOTH",
+    decision_provider=None,
 ) -> dict[str, Any]:
-    """Causal, realistic single-position simulator with Funnel Telemetry."""
+    """Same bounded decisions and OHLC position transitions as the paper scanner.
+
+    decision_provider is an optional precomputed closed-bar decision callback for
+    research replay. Default always calculates on the canonical 350-bar window.
+    No signal is accepted on the last bar without a following fill bar.
+    """
+    from stigma.decision import evaluate_closed_bar, MIN_BARS
+    from stigma.position_engine import fill_next_open, advance_position, finish_position
     f = prepare_features(df, adaptive_kalman=adaptive_kalman)
     n = len(f)
-    trades: list[dict[str, Any]] = []
-    position: dict[str, Any] | None = None
-    warm = 120
-
-    # Auto-detect session type if 'auto'
+    trades = []
+    position = None
+    eff_session = session_type
     if session_type == "auto":
-        # If Saturday or Sunday present in data, it is crypto (24/7)
-        dows = f.index.dayofweek
-        if (dows == 5).any() or (dows == 6).any():
-            eff_session = "binance"
-        else:
-            eff_session = "mt5"
-    else:
-        eff_session = session_type
-
-    funnel = {
-        "bars_evaluated": 0,
-        "veto_session_hours": 0,
-        "veto_random_walk": 0,
-        "regime_ou_mr_bars": 0,
-        "regime_kalman_mom_bars": 0,
-        "passed_ou_halflife": 0,
-        "passed_yz_vol": 0,
-        "passed_zscore_setup": 0,
-        "passed_turn_and_candle": 0,
-        "rejected_high_cost_to_sl": 0,
-        "rejected_low_rr": 0,
-        "trades_opened": 0,
-    }
-
-    closes = f.close.to_numpy()
-    opens = f.open.to_numpy()
-    highs = f.high.to_numpy()
-    lows = f.low.to_numpy()
-    levels = f.kalman_level.to_numpy()
-    velocities = f.kalman_velocity.to_numpy()
-    innovation_stds = f.innovation_std.to_numpy()
-    z_scores = f.z_k.to_numpy()
-    atrs = f.atr14.to_numpy()
-    sigmas_yz = f.sigma_yz.to_numpy()
-    sigmas_yz_med = f.sigma_yz_median50.to_numpy()
-    ema_200s = f.ema_200.to_numpy()
-    times = f.index
-
+        eff_session = "binance" if (f.index.dayofweek >= 5).any() else "mt5"
+    funnel = dict.fromkeys([
+        "bars_evaluated", "veto_session_hours", "veto_random_walk",
+        "regime_ou_mr_bars", "regime_kalman_mom_bars", "passed_ou_halflife",
+        "passed_yz_vol", "passed_zscore_setup", "passed_turn_and_candle",
+        "rejected_high_cost_to_sl", "rejected_low_rr", "trades_opened"], 0)
     total_cost = spread + commission + slippage
-
-    for i in range(warm, n - 1):
-        nxt_open = float(opens[i + 1])
-        nxt_high = float(highs[i + 1])
-        nxt_low = float(lows[i + 1])
-        nxt_close = float(closes[i + 1])
-        nxt_time = times[i + 1]
-
-        can_enter, should_force_close_weekend = check_session_rules(nxt_time, eff_session)
-
-        # -----------------------------------------------------------------
-        # 1. Manage Active Position (Single-position lock)
-        # -----------------------------------------------------------------
+    closes = f.close.to_numpy()
+    times = f.index
+    for i in range(MIN_BARS - 1, n):
+        candle = {k: float(f[k].iloc[i]) for k in ('open', 'high', 'low', 'close')}
+        candle['time'] = str(times[i])
         if position is not None:
-            position["bars"] += 1
-            side = position["side"]
-
-            # Phase 5: Momentum Trailing Stop & Breakeven Calibration
-            if position.get("regime") == "KALMAN_MOMENTUM":
-                init_r = position["initial_risk"]
-                # 1. Before TP1: When price reaches +0.9 R, move Stop Loss to entry (Breakeven)
-                if not position.get("tp1_hit", False):
-                    if not position.get("breakeven_triggered", False):
-                        if side == "LONG" and nxt_high >= position["entry"] + 0.9 * init_r:
-                            position["breakeven_triggered"] = True
-                            position["stop_loss"] = max(position["stop_loss"], position["entry"])
-                        elif side == "SHORT" and nxt_low <= position["entry"] - 0.9 * init_r:
-                            position["breakeven_triggered"] = True
-                            position["stop_loss"] = min(position["stop_loss"], position["entry"])
-                else:
-                    # 2. After TP1 is hit: Apply wide Kalman trailing stop (kalman_level ∓ 1.2 * ATR) for the remaining 50%
-                    if side == "LONG":
-                        kalman_trail = levels[i] - 1.2 * atrs[i]
-                        if kalman_trail > position["stop_loss"]:
-                            position["stop_loss"] = kalman_trail
-                    else:
-                        kalman_trail = levels[i] + 1.2 * atrs[i]
-                        if kalman_trail < position["stop_loss"]:
-                            position["stop_loss"] = kalman_trail
-
-            stop = float(position["stop_loss"])
-            tp1 = float(position["tp1"])
-            tp2 = float(position["tp2"])
-            reason = None
-            exit_price = None
-
-            # Friday weekend force close
-            if should_force_close_weekend:
-                exit_price = nxt_open
-                reason = "weekend_close"
-
-            elif side == "LONG":
-                # Conservative rule: check stop BEFORE target
-                if nxt_open <= stop:
-                    exit_price = nxt_open
-                    reason = "gap_stop"
-                elif nxt_low <= stop:
-                    exit_price = stop
-                    reason = "stop"
-                else:
-                    if tp_mode == "scale_out":
-                        if not position["tp1_hit"]:
-                            if nxt_open >= tp1:
-                                position["tp1_hit"] = True
-                                position["tp1_exit_price"] = nxt_open
-                                position["tp1_exit_bar"] = position["bars"]
-                                position["stop_loss"] = position["entry"]
-                                if nxt_open >= tp2:
-                                    exit_price = nxt_open
-                                    reason = "gap_tp2"
-                                elif nxt_high >= tp2:
-                                    exit_price = tp2
-                                    reason = "tp2"
-                            elif nxt_high >= tp1:
-                                position["tp1_hit"] = True
-                                position["tp1_exit_price"] = tp1
-                                position["tp1_exit_bar"] = position["bars"]
-                                position["stop_loss"] = position["entry"]
-                                if nxt_high >= tp2:
-                                    exit_price = tp2
-                                    reason = "tp2"
-                        else:
-                            if nxt_open <= position["stop_loss"]:
-                                exit_price = nxt_open
-                                reason = "breakeven_gap_stop"
-                            elif nxt_low <= position["stop_loss"]:
-                                exit_price = position["stop_loss"]
-                                reason = "breakeven_stop"
-                            elif nxt_open >= tp2:
-                                exit_price = nxt_open
-                                reason = "gap_tp2"
-                            elif nxt_high >= tp2:
-                                exit_price = tp2
-                                reason = "tp2"
-                    else:  # tp2_only
-                        if nxt_open >= tp2:
-                            exit_price = nxt_open
-                            reason = "gap_tp2"
-                        elif nxt_high >= tp2:
-                            exit_price = tp2
-                            reason = "tp2"
-
-            else:  # SHORT
-                if nxt_open >= stop:
-                    exit_price = nxt_open
-                    reason = "gap_stop"
-                elif nxt_high >= stop:
-                    exit_price = stop
-                    reason = "stop"
-                else:
-                    if tp_mode == "scale_out":
-                        if not position["tp1_hit"]:
-                            if nxt_open <= tp1:
-                                position["tp1_hit"] = True
-                                position["tp1_exit_price"] = nxt_open
-                                position["tp1_exit_bar"] = position["bars"]
-                                position["stop_loss"] = position["entry"]
-                                if nxt_open <= tp2:
-                                    exit_price = nxt_open
-                                    reason = "gap_tp2"
-                                elif nxt_low <= tp2:
-                                    exit_price = tp2
-                                    reason = "tp2"
-                            elif nxt_low <= tp1:
-                                position["tp1_hit"] = True
-                                position["tp1_exit_price"] = tp1
-                                position["tp1_exit_bar"] = position["bars"]
-                                position["stop_loss"] = position["entry"]
-                                if nxt_low <= tp2:
-                                    exit_price = tp2
-                                    reason = "tp2"
-                        else:
-                            if nxt_open >= position["stop_loss"]:
-                                exit_price = nxt_open
-                                reason = "breakeven_gap_stop"
-                            elif nxt_high >= position["stop_loss"]:
-                                exit_price = position["stop_loss"]
-                                reason = "breakeven_stop"
-                            elif nxt_open <= tp2:
-                                exit_price = nxt_open
-                                reason = "gap_tp2"
-                            elif nxt_low <= tp2:
-                                exit_price = tp2
-                                reason = "tp2"
-                    else:
-                        if nxt_open <= tp2:
-                            exit_price = nxt_open
-                            reason = "gap_tp2"
-                        elif nxt_low <= tp2:
-                            exit_price = tp2
-                            reason = "tp2"
-
-            if reason is None and position["bars"] >= position["max_hold_bars"]:
-                exit_price = nxt_close
-                reason = "time_stop"
-
-            if reason is not None and exit_price is not None:
-                entry = position["entry"]
-                direction = 1 if side == "LONG" else -1
-                units = position["units"]
-                initial_risk = position["initial_risk"]
-
-                if position["tp1_hit"]:
-                    pnl1 = (position["tp1_exit_price"] - entry) * direction
-                    pnl2 = (exit_price - entry) * direction
-                    gross = 0.5 * pnl1 + 0.5 * pnl2
-                else:
-                    gross = (exit_price - entry) * direction
-
-                net_unit = gross - total_cost
-                net_pnl = net_unit * units
-                return_r = net_unit / initial_risk if initial_risk > 0 else 0.0
-
-                trades.append({
-                    **position,
-                    "exit": float(exit_price),
-                    "gross_pnl_unit": float(gross),
-                    "net_pnl_unit": float(net_unit),
-                    "net_pnl": float(net_pnl),
-                    "return_r": float(return_r),
-                    "exit_reason": reason,
-                    "exit_time": nxt_time,
-                })
+            _, weekend = check_session_rules(times[i], eff_session)
+            level = atr = 0.0
+            if position.get('regime') == 'KALMAN_MOMENTUM':
+                prior = evaluate_closed_bar(df.iloc[:i], adaptive_kalman=adaptive_kalman,
+                    cost_price=total_cost, strategy_mode=strategy_mode, macro_bias=macro_bias,
+                    session_type=eff_session, timeframe_minutes=timeframe_minutes)
+                level, atr = prior['kalman_level'], prior['atr']
+            closed = advance_position(position, candle, kalman_level=level, atr=atr,
+                                      should_weekend_close=weekend, tp_mode=tp_mode)
+            if closed is not None:
+                trades.append(closed)
                 position = None
             continue
-
-        # -----------------------------------------------------------------
-        # 2. Evaluate Signals (Only when flat) & Funnel Diagnostics
-        # -----------------------------------------------------------------
-        funnel["bars_evaluated"] += 1
-
-        if not can_enter:
-            funnel["veto_session_hours"] += 1
+        if i == n - 1:
             continue
-
-        hist_close = closes[max(0, i - 99):i + 1]
-        regime = calculate_hurst_vr(np.log(hist_close), window=min(100, len(hist_close)))
-
-        if regime.label == "RANDOM_WALK_VETO":
-            funnel["veto_random_walk"] += 1
-            continue
-
-        mode_upper = strategy_mode.upper()
-        if mode_upper == "OU_ONLY" and regime.label != "OU_MEAN_REVERSION":
-            continue
-        elif mode_upper == "MOM_ONLY" and regime.label != "KALMAN_MOMENTUM":
-            continue
-
-        if regime.label == "OU_MEAN_REVERSION":
-            funnel["regime_ou_mr_bars"] += 1
-            start = max(0, i - 119)  # 120-bar local window
-            spread_series = closes[start:i + 1] - levels[start:i + 1]
-            ou = estimate_ou_half_life(spread_series)
-            if not ou["valid"]:
-                continue
-            funnel["passed_ou_halflife"] += 1
-            half_life_val = ou["half_life"]
-        elif regime.label == "KALMAN_MOMENTUM":
-            funnel["regime_kalman_mom_bars"] += 1
-            # Yang-Zhang volatility expansion check: current sigma > 50-bar median
-            curr_yz = sigmas_yz[i]
-            med_yz = sigmas_yz_med[i]
-            if not (np.isfinite(curr_yz) and np.isfinite(med_yz) and curr_yz > med_yz):
-                continue
-            funnel["passed_yz_vol"] += 1
-            half_life_val = float("nan")
-        else:
-            continue
-
-        # Dynamic or static macro bias
-        eff_macro = (1 if closes[i] > ema_200s[i] else -1) if (str(macro_bias).lower() == "dynamic" or macro_bias == 999) else int(macro_bias)
-
-        # Evaluate trigger conditions with reason reporting
-        sig, reason = evaluate_stigma_trigger(
-            regime=regime.label,
-            hurst=regime.hurst,
-            variance_ratio=regime.variance_ratio,
-            half_life=half_life_val,
-            z_score=z_scores[:i + 1],
-            level=levels[:i + 1],
-            velocity=velocities[:i + 1],
-            innovation_std=innovation_stds[:i + 1],
-            atr=atrs[:i + 1],
-            open_=opens[:i + 1],
-            close=closes[:i + 1],
-            high_=highs[:i + 1],
-            low_=lows[:i + 1],
-            ema_200=ema_200s[:i + 1],
-            macro_bias=eff_macro,
-            cost_price=total_cost,
-            sigma_yz=sigmas_yz[i],
-            sigma_yz_median=sigmas_yz_med[i],
-            strategy_mode=strategy_mode,
-            return_reason=True,
-        )
-
-        if reason in (
-            "SETUP_NOT_TRIGGERED",
-            "INSUFFICIENT_VELOCITY",
-            "MACRO_VETO_LONG",
-            "MACRO_VETO_SHORT",
-            "STRATEGY_MODE_VETO",
-            "TRENDING_SLOPE_VETO",
-            "HTF_TREND_MISALIGNED",
-            "OU_HALFLIFE_OUT_OF_BOUNDS",
-            "YZ_VOL_NOT_EXPANDING",
-        ):
-            continue
-
-        funnel["passed_zscore_setup"] += 1
-        funnel["passed_turn_and_candle"] += 1
-
-        if reason == "HIGH_COST_TO_SL":
-            funnel["rejected_high_cost_to_sl"] += 1
-            continue
-        elif reason == "LOW_RR":
-            funnel["rejected_low_rr"] += 1
-            continue
-
-        if sig is not None and reason == "SUCCESS":
-            funnel["trades_opened"] += 1
-
-            # Order executes on NEXT bar open
-            entry = nxt_open
-            shift = entry - float(closes[i])
-            stop = float(sig["stop_loss"] + shift)
-            tp1 = float(sig["tp1"] + shift)
-            tp2 = float(sig["tp2"] + shift)
-            initial_risk = abs(entry - stop)
-
-            risk_capital = initial_capital * risk_per_trade_pct
-            units = min(risk_capital / initial_risk, max_position_size) if initial_risk > 1e-12 else 1.0
-
-            position = {
-                **sig,
-                "entry": entry,
-                "stop_loss": stop,
-                "tp1": tp1,
-                "tp2": tp2,
-                "initial_risk": initial_risk,
-                "units": float(units),
-                "tp1_hit": False,
-                "tp1_exit_price": None,
-                "tp1_exit_bar": None,
-                "entry_time": nxt_time,
-                "bars": 0,
-            }
-
-    # Exit any lingering open position at final close
+        decision = (decision_provider(i) if decision_provider is not None else
+            evaluate_closed_bar(df.iloc[:i+1], adaptive_kalman=adaptive_kalman,
+                cost_price=total_cost, strategy_mode=strategy_mode, macro_bias=macro_bias,
+                session_type=eff_session, timeframe_minutes=timeframe_minutes))
+        funnel['bars_evaluated'] += 1
+        reason = decision['reason']; label = decision['regime']['label']
+        if reason == 'SESSION_CLOSED': funnel['veto_session_hours'] += 1
+        if reason == 'RANDOM_WALK_VETO': funnel['veto_random_walk'] += 1
+        if label == 'OU_MEAN_REVERSION':
+            funnel['regime_ou_mr_bars'] += 1
+            if np.isfinite(decision['half_life']): funnel['passed_ou_halflife'] += 1
+        if label == 'KALMAN_MOMENTUM':
+            funnel['regime_kalman_mom_bars'] += 1
+            if reason != 'YZ_VOL_NOT_EXPANDING': funnel['passed_yz_vol'] += 1
+        if reason in ('SUCCESS', 'HIGH_COST_TO_SL', 'LOW_RR'):
+            funnel['passed_zscore_setup'] += 1; funnel['passed_turn_and_candle'] += 1
+        if reason == 'HIGH_COST_TO_SL': funnel['rejected_high_cost_to_sl'] += 1
+        if reason == 'LOW_RR': funnel['rejected_low_rr'] += 1
+        sig = decision['signal']
+        if sig is not None:
+            fill = {'open': float(f.open.iloc[i+1]), 'time': str(times[i+1])}
+            position = fill_next_open(sig, fill, cost_price=total_cost)
+            risk = position['initial_risk']
+            position['units'] = float(min(initial_capital * risk_per_trade_pct / risk,
+                                         max_position_size)) if risk > 1e-12 else 1.0
+            position['signal_time'] = str(times[i])
+            funnel['trades_opened'] += 1
     if position is not None:
-        exit_price = float(closes[-1])
-        direction = 1 if position["side"] == "LONG" else -1
-        units = position["units"]
-        initial_risk = position["initial_risk"]
-
-        if position["tp1_hit"]:
-            pnl1 = (position["tp1_exit_price"] - position["entry"]) * direction
-            pnl2 = (exit_price - position["entry"]) * direction
-            gross = 0.5 * pnl1 + 0.5 * pnl2
-        else:
-            gross = (exit_price - position["entry"]) * direction
-
-        net_unit = gross - total_cost
-        net_pnl = net_unit * units
-        return_r = net_unit / initial_risk if initial_risk > 0 else 0.0
-
-        trades.append({
-            **position,
-            "exit": exit_price,
-            "gross_pnl_unit": float(gross),
-            "net_pnl_unit": float(net_unit),
-            "net_pnl": float(net_pnl),
-            "return_r": float(return_r),
-            "exit_reason": "end_of_data",
-            "exit_time": times[-1],
-        })
+        trades.append(finish_position(position, float(closes[-1]), 'end_of_data', times[-1]))
 
     trade_columns = [
         "side", "entry", "stop_loss", "tp1", "tp2", "max_hold_bars", "regime",

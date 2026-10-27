@@ -7,3 +7,5 @@ data/
 reports/*.csv
 reports/*.log
 reports/*.txt
+reports/live_positions*.json
+reports/performance_tracker.json

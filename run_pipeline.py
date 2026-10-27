@@ -16,10 +16,9 @@ import os
 import sys
 import time
 from pathlib import Path
-import numpy as np
 import pandas as pd
 
-from stigma.backtest_engine import backtest, prepare_features, check_session_rules
+from stigma.backtest_engine import backtest, check_session_rules
 from stigma.data.binance_data import fetch_binance
 from stigma.data.mt5_data import fetch_mt5
 from stigma.execution_bridge import build_order_intent
@@ -34,23 +33,8 @@ from stigma.execution_notifier import (
     load_env_file,
 )
 from stigma.macro_gate import load_macro_bias
-from stigma.quant_engine import calculate_hurst_vr, estimate_ou_half_life, evaluate_stigma_trigger
+logger = logging.getLogger(__name__)
 
-# Ensure .env is loaded
-load_env_file()
-
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
-logger = logging.getLogger("run_pipeline")
-
-# Persistent file logging for background/autostart watchers
-try:
-    _log_dir = Path(__file__).resolve().parent / "reports"
-    _log_dir.mkdir(parents=True, exist_ok=True)
-    _fh = logging.FileHandler(_log_dir / "watcher.log", encoding="utf-8")
-    _fh.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
-    logging.getLogger().addHandler(_fh)
-except Exception:
-    pass
 
 def run_walk_forward(
     df: pd.DataFrame,
@@ -91,274 +75,115 @@ def run_walk_forward(
         "all_trades": pd.concat([train_trades, val_trades, oos_trades], ignore_index=True),
     }
 
+def evaluate_live_entry(history, **kwargs):
+    """Public closed-bar scanner entry path, also exercised by parity replay."""
+    from stigma.decision import evaluate_closed_bar
+    return evaluate_closed_bar(history, **kwargs)
+
+
 def scan_whitelisted_strategies(
-    whitelist_file: str | Path = "reports/whitelist.json",
-    deduplicator: SignalDeduplicator | None = None,
-    position_tracker: LivePositionTracker | None = None,
-    send_alerts: bool = True,
-    verbose: bool = True,
-) -> tuple[list[dict], dict[str, str]]:
-    """Scan all approved strategies from whitelist.json against live closed-bar market data."""
-    wl_path = Path(whitelist_file)
-    if not wl_path.exists():
-        logger.error("Whitelist file not found: %s", wl_path)
+    whitelist_file="reports/whitelist.json", deduplicator=None,
+    position_tracker=None, send_alerts=True, verbose=True,
+):
+    """Closed-bar paper scanner. Catch up every unseen bar still in the window.
+
+    Missing history fails closed instead of silently skipping exposure bars.
+    Existing positions are never managed with the current bar's future state.
+    """
+    from stigma.decision import MIN_BARS, WINDOW_BARS
+    path = Path(whitelist_file)
+    if not path.exists():
+        logger.error('Whitelist file not found: %s', path)
         return [], {}
-
-    with open(wl_path, "r", encoding="utf-8") as f:
-        wl_data = json.load(f)
-
-    strategies = wl_data.get("whitelisted_strategies", [])
-    if not strategies:
-        logger.warning("No whitelisted strategies found in %s", wl_path)
-        return [], {}
-
-    # Group strategies by (source, symbol, timeframe) to fetch market data once per asset/tf
-    groups: dict[tuple[str, str, str], list[dict]] = {}
+    strategies = json.loads(path.read_text(encoding='utf-8')).get('whitelisted_strategies', [])
+    cache = {}; last_times = {}; signals = []
     for st in strategies:
-        key = (st["source"].upper(), st["symbol"].upper(), st["timeframe"].upper())
-        groups.setdefault(key, []).append(st)
-
-    data_cache: dict[tuple[str, str, str], pd.DataFrame] = {}
-    last_bar_times: dict[str, str] = {}
-    active_signals: list[dict] = []
-    summary_rows: list[dict] = []
-
-    # 1. Fetch data
-    for (src, sym, tf) in groups.keys():
-        bars_needed = 350
-        try:
-            if src == "BINANCE":
-                df = fetch_binance(sym, tf, bars_needed, pause=0.02)
-            else:
-                df = fetch_mt5(sym, tf, bars_needed)
-            if df is not None and len(df) >= 150:
-                data_cache[(src, sym, tf)] = df
-                last_bar_times[f"{src}:{sym}:{tf}"] = str(df.index[-1])
-            else:
-                logger.warning("Insufficient data for %s %s %s", src, sym, tf)
-        except Exception as exc:
-            logger.error("Error fetching data for %s %s %s: %s", src, sym, tf, exc)
-
-    # 2. Evaluate each whitelisted strategy
-    for (src, sym, tf), strat_list in groups.items():
-        df = data_cache.get((src, sym, tf))
+        src, sym, tf = (st[k].upper() for k in ('source', 'symbol', 'timeframe'))
+        key = (src, sym, tf)
+        if key not in cache:
+            try:
+                bars = (fetch_binance(sym, tf, WINDOW_BARS, pause=0.02) if src == 'BINANCE'
+                        else fetch_mt5(sym, tf, WINDOW_BARS))
+                cache[key] = bars if bars is not None and len(bars) >= MIN_BARS else None
+            except Exception:
+                logger.exception('Could not fetch %s', key); cache[key] = None
+        df = cache[key]
         if df is None:
-            for st in strat_list:
-                summary_rows.append({
-                    "symbol": sym,
-                    "tf": tf,
-                    "strat": st["strategy_mode"],
-                    "mode": st["mode"],
-                    "regime": "DATA_ERROR",
-                    "z_score": "N/A",
-                    "signal": "NO_DATA",
-                    "bar_time": "N/A",
-                })
             continue
-
-        # Prepare features causally
-        feat = prepare_features(df)
-        n = len(feat)
-        closes = feat["close"].values
-        highs = feat["high"].values
-        lows = feat["low"].values
-        opens = feat["open"].values
-        atrs = feat["atr14"].values
-        levels = feat["kalman_level"].values
-        velocities = feat["kalman_velocity"].values
-        z_scores = feat["z_k"].values
-        innovations = feat["innovation_std"].values
-        sigmas_yz = feat["sigma_yz"].values
-        sigmas_yz_med = feat["sigma_yz_median50"].values
-        ema_200s = feat["ema_200"].values
-
-        # Latest closed bar index
-        i = n - 1
-        last_time = df.index[-1]
-        session_type = "binance" if src == "BINANCE" else "mt5"
-        can_enter, should_force_close_weekend = check_session_rules(last_time, session_type)
-
-        latest_candle = {
-            "open": opens[i],
-            "high": highs[i],
-            "low": lows[i],
-            "close": closes[i],
-            "time": str(last_time),
-        }
-
-        # Hurst & VR on last 100 closed bars
-        hist_close = closes[max(0, i - 99):i + 1]
-        regime = calculate_hurst_vr(np.log(hist_close), window=min(100, len(hist_close)))
-
-        # Evaluate each strategy variant
-        for st in strat_list:
-            strat_mode = st["strategy_mode"]
-            macro_mode = st["mode"]
-            cost_spec = st.get("cost_parameters", {"spread": 0.0, "commission": 0.0, "slippage": 0.0})
-            total_cost = cost_spec.get("spread", 0.0) + cost_spec.get("commission", 0.0) + cost_spec.get("slippage", 0.0)
-
-            # Check if position tracker has active position for this strategy
-            if position_tracker is not None and position_tracker.has_position(sym, strat_mode):
-                pos = position_tracker.get_position(sym, strat_mode)
-                if pos and pos.get("entry_time") != str(last_time):
-                    closed_trade, stats = position_tracker.update_candle(
-                        sym,
-                        strat_mode,
-                        latest_candle,
-                        kalman_level=levels[i],
-                        atr=atrs[i],
-                        should_weekend_close=should_force_close_weekend,
-                    )
-                    if closed_trade is not None and stats is not None:
-                        logger.info(
-                            "[TRADE CLOSED] %s %s: Reason=%s, Net PnL=%.2f, Net R=%.2f (TP:%d, SL:%d)",
-                            sym, strat_mode, closed_trade["exit_reason"], closed_trade["net_pnl"],
-                            closed_trade["net_r"], stats["tp_count"], stats["sl_count"],
-                        )
-                        summary_rows.append({
-                            "symbol": sym,
-                            "tf": tf,
-                            "strat": strat_mode,
-                            "mode": macro_mode,
-                            "regime": regime.label,
-                            "z_score": f"{z_scores[i]:.2f}",
-                            "signal": f"CLOSED_{closed_trade['exit_reason'].upper()} ({closed_trade['net_r']:+.2f}R)",
-                            "bar_time": str(last_time),
-                        })
-                        if send_alerts:
-                            send_telegram_close_alert(closed_trade, stats)
-                        continue
-                    else:
-                        summary_rows.append({
-                            "symbol": sym,
-                            "tf": tf,
-                            "strat": strat_mode,
-                            "mode": macro_mode,
-                            "regime": regime.label,
-                            "z_score": f"{z_scores[i]:.2f}",
-                            "signal": f"IN_POSITION ({pos['side']} bar {pos['bars_held']})",
-                            "bar_time": str(last_time),
-                        })
-                        continue
-
-            # Regime gate
-            regime_match = (
-                (strat_mode == "OU_ONLY" and regime.label == "OU_MEAN_REVERSION") or
-                (strat_mode == "MOM_ONLY" and regime.label == "KALMAN_MOMENTUM") or
-                (strat_mode == "BOTH" and regime.label in ("OU_MEAN_REVERSION", "KALMAN_MOMENTUM"))
-            )
-
-            half_life_val = float("nan")
-            if regime.label == "OU_MEAN_REVERSION":
-                start_ou = max(0, i - 119)
-                spread_series = closes[start_ou:i + 1] - levels[start_ou:i + 1]
-                ou = estimate_ou_half_life(spread_series)
-                if ou["valid"]:
-                    half_life_val = ou["half_life"]
-
-            # Macro bias calculation
-            eff_macro = (1 if closes[i] > ema_200s[i] else -1) if macro_mode == "Begonya_Macro" else 0
-
-            signal_label = "NO_TRIGGER"
-            trigger_sig = None
-
-            if not can_enter:
-                signal_label = "SESSION_CLOSED"
-            elif not regime_match:
-                signal_label = f"REGIME_MISMATCH ({regime.label})"
+        last_times[':'.join(key)] = str(df.index[-1])
+        mode = st['strategy_mode']; macro = st['mode']
+        session = 'binance' if src == 'BINANCE' else 'mt5'
+        minutes = {'M5': 5, 'M15': 15, 'H1': 60}[tf]
+        costs = st.get('cost_parameters', {})
+        total_cost = sum(costs.get(k, 0.0) for k in ('spread', 'commission', 'slippage'))
+        cursor = position_tracker.last_evaluated(sym, mode) if position_tracker else None
+        pos = position_tracker.get_position(sym, mode) if position_tracker else None
+        if cursor is None and pos:
+            cursor = pos.get('last_processed_time', pos.get('signal_time', pos.get('entry_time')))
+        cursor_time = pd.Timestamp(cursor) if cursor is not None else None
+        if cursor_time is not None and cursor_time < df.index[0] - pd.Timedelta(minutes=minutes):
+            logger.error('History gap for %s %s: refusing to skip position candles', sym, mode)
+            continue
+        unseen = [j for j, t in enumerate(df.index) if cursor_time is None and j == len(df)-1 or cursor_time is not None and t > cursor_time]
+        if unseen and cursor is not None and unseen[0] < len(df)-1:
+            # Catch-up decisions each require their own complete 350-bar
+            # history; the latest 350 alone would shorten earlier windows.
+            requested = WINDOW_BARS + len(unseen) - 1
+            try:
+                extended = (fetch_binance(sym, tf, requested, pause=0.02) if src == 'BINANCE'
+                            else fetch_mt5(sym, tf, requested))
+            except Exception:
+                logger.exception('Could not retrieve catch-up history: %s', key)
+                continue
+            if extended is None or len(extended) < requested or extended.index[-1] != df.index[-1]:
+                logger.error('Incomplete catch-up history: %s', key)
+                continue
+            df = extended
+            unseen = [j for j, t in enumerate(df.index) if t > cursor_time]
+        for j in unseen:
+            t = df.index[j]; candle = {k: float(df[k].iloc[j]) for k in ('open','high','low','close')}
+            candle['time'] = str(t)
+            had_position = position_tracker is not None and position_tracker.has_position(sym, mode)
+            if had_position:
+                pos = position_tracker.get_position(sym, mode)
+                level = atr = 0.0
+                if mode == 'MOM_ONLY' or pos.get('regime') == 'KALMAN_MOMENTUM':
+                    if j < MIN_BARS:
+                        logger.error('Insufficient prior history for causal trailing: %s', key)
+                        break
+                    prior = evaluate_live_entry(df.iloc[:j], cost_price=total_cost,
+                        strategy_mode=mode, session_type=session, timeframe_minutes=minutes)
+                    level, atr = prior['kalman_level'], prior['atr']
+                _, weekend = check_session_rules(t, session)
+                closed, stats = position_tracker.update_candle(sym, mode, candle,
+                    kalman_level=level, atr=atr, should_weekend_close=weekend)
+                if closed is not None and send_alerts:
+                    send_telegram_close_alert(closed, stats)
             else:
-                sig, reason = evaluate_stigma_trigger(
-                    regime=regime.label,
-                    hurst=regime.hurst,
-                    variance_ratio=regime.variance_ratio,
-                    half_life=half_life_val,
-                    z_score=z_scores[:i + 1],
-                    level=levels[:i + 1],
-                    velocity=velocities[:i + 1],
-                    innovation_std=innovations[:i + 1],
-                    atr=atrs[:i + 1],
-                    open_=opens[:i + 1],
-                    close=closes[:i + 1],
-                    high_=highs[:i + 1],
-                    low_=lows[:i + 1],
-                    ema_200=ema_200s[:i + 1],
-                    macro_bias=eff_macro,
-                    cost_price=total_cost,
-                    sigma_yz=sigmas_yz[i],
-                    sigma_yz_median=sigmas_yz_med[i],
-                    strategy_mode=strat_mode,
-                    return_reason=True,
-                )
-                if sig is not None:
-                    signal_label = f"TRIGGER_{sig['side']}"
-                    trigger_sig = sig
-                else:
-                    signal_label = reason
+                if j + 1 < MIN_BARS:
+                    logger.error('Insufficient decision history during catch-up: %s', key)
+                    break
+                d = evaluate_live_entry(df.iloc[:j+1], cost_price=total_cost,
+                    strategy_mode=mode, macro_bias='dynamic' if macro == 'Begonya_Macro' else 0,
+                    session_type=session, timeframe_minutes=minutes)
+                if d['signal'] is not None:
+                    payload = {**d['signal'], 'symbol':sym, 'timeframe':tf,
+                        'strategy_mode':mode, 'macro_mode':macro, 'bar_time':str(t),
+                        'z_score':d['z_score'], 'regime':d['regime']['label']}
+                    is_new = deduplicator is None or deduplicator.should_emit(sym, mode, str(t))
+                    if is_new:
+                        build_order_intent(payload)
+                        signals.append(payload)
+                        if position_tracker:
+                            position_tracker.queue_position(payload, cost_price=total_cost)
+                        if send_alerts:
+                            send_telegram_alert(payload)
+            if position_tracker:
+                position_tracker.mark_evaluated(sym, mode, t)
+        if verbose:
+            logger.info('Scanned %s %s %s through %s', sym, tf, mode, df.index[-1])
+    return signals, last_times
 
-            summary_rows.append({
-                "symbol": sym,
-                "tf": tf,
-                "strat": strat_mode,
-                "mode": macro_mode,
-                "regime": regime.label,
-                "z_score": f"{z_scores[i]:.2f}",
-                "signal": signal_label,
-                "bar_time": str(last_time),
-            })
-
-            if trigger_sig is not None:
-                payload = {
-                    "symbol": sym,
-                    "timeframe": tf,
-                    "strategy_mode": strat_mode,
-                    "macro_mode": macro_mode,
-                    "side": trigger_sig["side"],
-                    "entry": trigger_sig["entry"],
-                    "stop_loss": trigger_sig["stop_loss"],
-                    "tp1": trigger_sig["tp1"],
-                    "tp2": trigger_sig["tp2"],
-                    "risk": trigger_sig.get("risk", abs(trigger_sig["entry"] - trigger_sig["stop_loss"])),
-                    "max_hold_bars": trigger_sig["max_hold_bars"],
-                    "hurst": regime.hurst,
-                    "variance_ratio": regime.variance_ratio,
-                    "half_life": half_life_val,
-                    "z_score": z_scores[i],
-                    "bar_time": str(last_time),
-                }
-                active_signals.append(payload)
-
-                # Deduplication and notification
-                is_new = True
-                if deduplicator is not None:
-                    is_new = deduplicator.should_emit(sym, strat_mode, str(last_time))
-
-                if is_new:
-                    intent = build_order_intent(payload)
-                    logger.info("VALIDATED ORDER INTENT: %s", intent)
-                    if position_tracker is not None:
-                        position_tracker.open_position(payload, units=1.0, cost_price=total_cost)
-                    if send_alerts:
-                        send_telegram_alert(payload)
-
-    # Print scan report table
-    if verbose:
-        print("\n" + "=" * 96)
-    print(f"  STIGMA QUANT ENGINE -- LIVE WHITELIST SCAN REPORT ({len(summary_rows)} Strategies)")
-    print("=" * 96)
-    print(f"{'SYMBOL':<10} {'TF':<5} {'STRATEGY':<12} {'MACRO':<15} {'REGIME':<20} {'Z_K':<7} {'STATUS / TRIGGER':<20}")
-    print("-" * 96)
-    for r in summary_rows:
-        print(f"{r['symbol']:<10} {r['tf']:<5} {r['strat']:<12} {r['mode']:<15} {r['regime']:<20} {r['z_score']:<7} {r['signal']:<20}")
-    print("=" * 96)
-    if active_signals:
-        print(f"[*] ACTIVE SIGNALS DETECTED: {len(active_signals)}")
-        for s in active_signals:
-            print(f"  -> {s['symbol']} {s['timeframe']} {s['side']} @ {s['entry']:.5f} (SL: {s['stop_loss']:.5f}, TP1: {s['tp1']:.5f}, TP2: {s['tp2']:.5f})")
-    else:
-        print("[OK] All whitelisted strategies actively monitored. Zero false positives on current closed bar.")
-    print("=" * 96 + "\n")
-
-    return active_signals, last_bar_times
 
 def watch_whitelisted_strategies(
     whitelist_file: str | Path = "reports/whitelist.json",
@@ -581,6 +406,17 @@ def uninstall_autostart() -> bool:
         return True
 
 def main():
+    load_env_file()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+    # Keep persistent CLI/watcher logging without modifying files on import.
+    try:
+        log_dir = Path(__file__).resolve().parent / 'reports'
+        log_dir.mkdir(parents=True, exist_ok=True)
+        handler = logging.FileHandler(log_dir / 'watcher.log', encoding='utf-8')
+        handler.setFormatter(logging.Formatter('%(asctime)s [%(levelname)s] %(message)s'))
+        logging.getLogger().addHandler(handler)
+    except OSError:
+        logger.exception('Could not initialize watcher file logging')
     p = argparse.ArgumentParser(description="Stigma Quant Engine Pipeline & Live Whitelist Runner")
     p.add_argument("--scan-whitelist", action="store_true", help="Scan all approved strategies from whitelist.json")
     p.add_argument("--watch", action="store_true", help="Run continuous monitoring loop for whitelisted strategies")

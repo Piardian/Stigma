@@ -479,9 +479,31 @@ class LivePositionTracker:
         perf_tracker: LivePerformanceTracker | None = None,
     ) -> None:
         self.filepath = Path(filepath) if filepath else LIVE_POSITIONS_PATH
+        self.pending_path = self.filepath.with_suffix('.pending.json')
         self.perf_tracker = perf_tracker or LivePerformanceTracker()
         self.active_positions: dict[str, dict[str, Any]] = {}
         self.load()
+        self.cursor_path = self.filepath.with_suffix('.cursors.json')
+        self.cursors = json.loads(self.cursor_path.read_text(encoding='utf-8')) if self.cursor_path.exists() else {}
+
+    def mark_evaluated(self, symbol, strategy_mode, time):
+        self.cursors[self._make_key(symbol, strategy_mode)] = str(time)
+        self.cursor_path.parent.mkdir(parents=True, exist_ok=True)
+        self.cursor_path.write_text(json.dumps(self.cursors, indent=2), encoding='utf-8')
+
+    def last_evaluated(self, symbol, strategy_mode):
+        return self.cursors.get(self._make_key(symbol, strategy_mode))
+
+    def queue_position(self, signal, units=1.0, cost_price=0.0):
+        """Queue a close-bar intent; fill and evaluate its next candle together."""
+        key = self._make_key(signal['symbol'], signal.get('strategy_mode', 'OU_ONLY'))
+        if key in self.active_positions:
+            raise ValueError('Position already active or pending')
+        pos = {**signal, 'status': 'PENDING_NEXT_OPEN', 'signal_time': str(signal['bar_time']),
+               'units': float(units), 'cost_price': float(cost_price), 'bars_held': 0}
+        self.active_positions[key] = pos
+        self.save()
+        return pos
 
     def _make_key(self, symbol: str, strategy_mode: str) -> str:
         return f"{symbol.upper()}:{strategy_mode.upper()}"
@@ -493,12 +515,22 @@ class LivePositionTracker:
                     self.active_positions = json.load(f)
             except Exception as exc:
                 logger.warning("Failed to load active positions from %s: %s", self.filepath, exc)
+        if self.pending_path.exists():
+            # Open fills take precedence if a process stopped between the two
+            # file replacements. Downstream bridges only read the open file.
+            pending = json.loads(self.pending_path.read_text(encoding='utf-8'))
+            for key, pos in pending.items():
+                self.active_positions.setdefault(key, pos)
 
     def save(self) -> None:
         try:
             self.filepath.parent.mkdir(parents=True, exist_ok=True)
-            with open(self.filepath, "w", encoding="utf-8") as f:
-                json.dump(self.active_positions, f, indent=2)
+            opened = {k:p for k,p in self.active_positions.items() if p.get('status','OPEN') == 'OPEN'}
+            pending = {k:p for k,p in self.active_positions.items() if p.get('status') == 'PENDING_NEXT_OPEN'}
+            for path, data in [(self.filepath, opened), (self.pending_path, pending)]:
+                temporary = path.with_suffix(path.suffix + '.tmp')
+                temporary.write_text(json.dumps(data, indent=2), encoding='utf-8')
+                temporary.replace(path)
         except Exception as exc:
             logger.error("Failed to save active positions to %s: %s", self.filepath, exc)
 
@@ -557,189 +589,26 @@ class LivePositionTracker:
         atr: float = 0.0,
         should_weekend_close: bool = False,
     ) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
-        """Evaluate latest closed candle against active position.
-
-        Returns (closed_trade_dict, stats_dict) if position closed, else (None, None).
-        """
+        """Advance once per closed candle through the shared OHLC state machine."""
+        from stigma.position_engine import fill_next_open, advance_position
         key = self._make_key(symbol, strategy_mode)
         pos = self.active_positions.get(key)
         if pos is None:
             return None, None
-
-        pos["bars_held"] += 1
-        sym = pos["symbol"]
-        side = pos["side"]
-        entry = pos["entry"]
-        init_r = pos["initial_risk"]
-        strat = pos["strategy_mode"]
-        cost_price = pos["cost_price"]
-        units = pos["units"]
-
-        c_open = float(candle.get("open", entry))
-        c_high = float(candle.get("high", entry))
-        c_low = float(candle.get("low", entry))
-        c_close = float(candle.get("close", entry))
-        c_time = str(candle.get("time", candle.get("name", "N/A")))
-
-        # 1. Momentum Breakeven & Trailing Stop Dynamics
-        if strat in ("MOM_ONLY", "KALMAN_MOMENTUM"):
-            if not pos["tp1_hit"]:
-                # Early Breakeven at +0.9 R favorable excursion
-                if not pos["breakeven_triggered"]:
-                    if side == "LONG" and c_high >= entry + 0.9 * init_r:
-                        pos["breakeven_triggered"] = True
-                        pos["stop_loss"] = max(pos["stop_loss"], entry)
-                    elif side == "SHORT" and c_low <= entry - 0.9 * init_r:
-                        pos["breakeven_triggered"] = True
-                        pos["stop_loss"] = min(pos["stop_loss"], entry)
-            else:
-                # Post-TP1 Wide Kalman Trailing Stop: kalman_level ∓ 1.2 * ATR
-                if atr > 0:
-                    if side == "LONG":
-                        trail = kalman_level - 1.2 * atr
-                        if trail > pos["stop_loss"]:
-                            pos["stop_loss"] = trail
-                    else:
-                        trail = kalman_level + 1.2 * atr
-                        if trail < pos["stop_loss"]:
-                            pos["stop_loss"] = trail
-
-        stop = pos["stop_loss"]
-        tp1 = pos["tp1"]
-        tp2 = pos["tp2"]
-        exit_price = None
-        reason = None
-
-        # 2. Check Exits (matching backtest conservative resolution)
-        if should_weekend_close:
-            exit_price = c_open
-            reason = "weekend_close"
-
-        elif side == "LONG":
-            # Conservative rule: check stop BEFORE target
-            if c_open <= stop:
-                exit_price = c_open
-                reason = "gap_stop"
-            elif c_low <= stop:
-                exit_price = stop
-                reason = "stop" if not pos["breakeven_triggered"] and not pos["tp1_hit"] else "breakeven_stop"
-            else:
-                if not pos["tp1_hit"]:
-                    if c_open >= tp1:
-                        pos["tp1_hit"] = True
-                        pos["tp1_exit_price"] = c_open
-                        pos["stop_loss"] = entry
-                        if c_open >= tp2:
-                            exit_price = c_open
-                            reason = "gap_tp2"
-                        elif c_high >= tp2:
-                            exit_price = tp2
-                            reason = "tp2"
-                    elif c_high >= tp1:
-                        pos["tp1_hit"] = True
-                        pos["tp1_exit_price"] = tp1
-                        pos["stop_loss"] = entry
-                        if c_high >= tp2:
-                            exit_price = tp2
-                            reason = "tp2"
-                else:
-                    if c_open <= pos["stop_loss"]:
-                        exit_price = c_open
-                        reason = "breakeven_gap_stop"
-                    elif c_low <= pos["stop_loss"]:
-                        exit_price = pos["stop_loss"]
-                        reason = "breakeven_stop" if not pos.get("tp1_hit") else "trailing_stop"
-                    elif c_open >= tp2:
-                        exit_price = c_open
-                        reason = "gap_tp2"
-                    elif c_high >= tp2:
-                        exit_price = tp2
-                        reason = "tp2"
-
-        else:  # SHORT
-            if c_open >= stop:
-                exit_price = c_open
-                reason = "gap_stop"
-            elif c_high >= stop:
-                exit_price = stop
-                reason = "stop" if not pos["breakeven_triggered"] and not pos["tp1_hit"] else "breakeven_stop"
-            else:
-                if not pos["tp1_hit"]:
-                    if c_open <= tp1:
-                        pos["tp1_hit"] = True
-                        pos["tp1_exit_price"] = c_open
-                        pos["stop_loss"] = entry
-                        if c_open <= tp2:
-                            exit_price = c_open
-                            reason = "gap_tp2"
-                        elif c_low <= tp2:
-                            exit_price = tp2
-                            reason = "tp2"
-                    elif c_low <= tp1:
-                        pos["tp1_hit"] = True
-                        pos["tp1_exit_price"] = tp1
-                        pos["stop_loss"] = entry
-                        if c_low <= tp2:
-                            exit_price = tp2
-                            reason = "tp2"
-                else:
-                    if c_open >= pos["stop_loss"]:
-                        exit_price = c_open
-                        reason = "breakeven_gap_stop"
-                    elif c_high >= pos["stop_loss"]:
-                        exit_price = pos["stop_loss"]
-                        reason = "breakeven_stop" if not pos.get("tp1_hit") else "trailing_stop"
-                    elif c_open <= tp2:
-                        exit_price = c_open
-                        reason = "gap_tp2"
-                    elif c_low <= tp2:
-                        exit_price = tp2
-                        reason = "tp2"
-
-        # Time-Stop fallback
-        if reason is None and pos["bars_held"] >= pos["max_hold_bars"]:
-            exit_price = c_close
-            reason = "time_stop"
-
-        # 3. Position Closed: Calculate Financials & Update Stats
-        if reason is not None and exit_price is not None:
-            direction = 1 if side == "LONG" else -1
-            if pos["tp1_hit"]:
-                pnl1 = (pos["tp1_exit_price"] - entry) * direction
-                pnl2 = (exit_price - entry) * direction
-                gross_unit = 0.5 * pnl1 + 0.5 * pnl2
-            else:
-                gross_unit = (exit_price - entry) * direction
-
-            net_unit = gross_unit - cost_price
-            gross_r = gross_unit / init_r if init_r > 0 else 0.0
-            net_r = net_unit / init_r if init_r > 0 else 0.0
-            net_pnl = net_unit * units
-
-            closed_trade = {
-                **pos,
-                "exit": float(exit_price),
-                "exit_reason": reason,
-                "exit_time": c_time,
-                "gross_pnl_unit": float(gross_unit),
-                "net_pnl_unit": float(net_unit),
-                "gross_r": float(gross_r),
-                "net_r": float(net_r),
-                "net_pnl": float(net_pnl),
-            }
-
-            # Update stats counter
-            stats = self.perf_tracker.record_closed_trade(closed_trade)
-
-            # Remove from active
-            del self.active_positions[key]
+        when = str(candle['time'])
+        if pos.get('status') == 'PENDING_NEXT_OPEN':
+            if when <= pos['signal_time']:
+                return None, None
+            pos = fill_next_open(pos, candle, units=pos['units'], cost_price=pos['cost_price'])
+            self.active_positions[key] = pos
+        # Old persisted positions use bars_held, not bars; the shared engine
+        # reads both. Their historical fills cannot be retroactively repaired.
+        closed = advance_position(pos, candle, kalman_level=kalman_level, atr=atr,
+                                  should_weekend_close=should_weekend_close)
+        if closed is None:
             self.save()
-
-            logger.info(
-                "Closed position %s %s: reason=%s, net_pnl=%.2f, net_r=%.2f (TP Count: %d, SL Count: %d)",
-                sym, strat, reason, net_pnl, net_r, stats["tp_count"], stats["sl_count"],
-            )
-            return closed_trade, stats
-
+            return None, None
+        stats = self.perf_tracker.record_closed_trade(closed)
+        del self.active_positions[key]
         self.save()
-        return None, None
+        return closed, stats

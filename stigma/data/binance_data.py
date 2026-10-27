@@ -40,8 +40,10 @@ def fetch_binance(
 
     logger.info("Starting Binance fetch for %s (%s), requested %d bars", sym_upper, tf_upper, bars)
 
-    while len(rows) < bars:
-        limit = min(1000, bars - len(rows))
+    # Reserve one slot for the forming candle, which is removed below. Without
+    # it a request for the scanner's canonical 350 returned only 349 closed bars.
+    while len(rows) < bars + 1:
+        limit = min(1000, bars + 1 - len(rows))
         params: dict[str, str | int] = {
             "symbol": sym_upper,
             "interval": INTERVALS[tf_upper],

@@ -1,12 +1,60 @@
 """MT5 terminal adapter. Requires MetaTrader5 package and a logged-in terminal."""
 from __future__ import annotations
 import logging
+import os
 import pandas as pd
+from .clock_alignment import observed_offset_seconds, normalize_reported_frame
 
 logger = logging.getLogger(__name__)
 
 SUPPORTED_SYMBOLS = {"EURUSD", "CADCHF", "USDJPY", "XAUUSD", "NAS100"}
 SUPPORTED_TIMEFRAMES = {"M5", "M15", "H1"}
+
+KNOWN_MT5_TERMINAL_PATHS = [
+    r"C:\Program Files\Five Percent Online MetaTrader 5\terminal64.exe",
+    r"C:\Program Files\MetaTrader 5\terminal64.exe",
+]
+
+
+def ensure_mt5_initialized(mt5) -> bool:
+    """Initialize MT5 connection, ensuring an authorized account is present."""
+    try:
+        acc = mt5.account_info()
+        if acc is not None and getattr(acc, "login", 0) > 0:
+            return True
+    except Exception:
+        pass
+
+    candidates = []
+    env_path = os.environ.get("MT5_PATH")
+    if env_path and os.path.exists(env_path):
+        candidates.append(env_path)
+
+    for p in KNOWN_MT5_TERMINAL_PATHS:
+        if p not in candidates and os.path.exists(p):
+            candidates.append(p)
+
+    for path in candidates:
+        try:
+            if mt5.initialize(path=path):
+                acc = mt5.account_info()
+                if acc is not None and getattr(acc, "login", 0) > 0:
+                    logger.debug("MT5 initialized via '%s' (account=%s)", path, acc.login)
+                    return True
+                logger.warning("MT5 initialized at '%s' but no authorized account found", path)
+                mt5.shutdown()
+        except Exception as e:
+            logger.debug("MT5 initialization failed for '%s': %s", path, e)
+
+    if mt5.initialize():
+        acc = mt5.account_info()
+        if acc is not None and getattr(acc, "login", 0) > 0:
+            return True
+        logger.warning("Default MT5 initialized but no authorized account found")
+        return True
+
+    return False
+
 
 def resolve_broker_symbol(mt5, symbol: str) -> str:
     """Find exact broker symbol name, resolving broker-specific suffixes/prefixes."""
@@ -67,7 +115,7 @@ def fetch_mt5(
         "H1": mt5.TIMEFRAME_H1,
     }
 
-    if not mt5.initialize():
+    if not ensure_mt5_initialized(mt5):
         raise RuntimeError(f"MT5 initialization failed: {mt5.last_error()}")
 
     try:
@@ -75,7 +123,8 @@ def fetch_mt5(
         if not mt5.symbol_select(broker_symbol, True):
             raise RuntimeError(f"Failed to select symbol '{broker_symbol}' in Market Watch: {mt5.last_error()}")
 
-        rates = mt5.copy_rates_from_pos(broker_symbol, mapping[tf_upper], 0, bars)
+        offset = observed_offset_seconds(mt5)
+        rates = mt5.copy_rates_from_pos(broker_symbol, mapping[tf_upper], 1, bars)
         actual_bars = len(rates) if rates is not None else 0
 
         logger.info(
@@ -89,6 +138,7 @@ def fetch_mt5(
         df = pd.DataFrame(rates)
         df["time"] = pd.to_datetime(df["time"], unit="s", utc=True)
         df = df.set_index("time").sort_index()
+        df = normalize_reported_frame(df, offset)
 
         # Deduplicate timestamps if any
         if df.index.has_duplicates:
@@ -100,8 +150,8 @@ def fetch_mt5(
         # However, if pos=1 was used: copy_rates_from_pos(sym, tf, 1, bars) gives closed bars only!
         # Let's inspect: rates from pos=0 has the currently forming candle at the end.
         # Dropping the last bar ensures 100% causal closed-bar integrity:
-        if len(df) > 1:
-            df = df.iloc[:-1]
+        # pos=1 already excludes the forming candle. Dropping another row here
+        # would turn the shared requested 350-bar decision window into 349.
 
         result = df.loc[:, ["open", "high", "low", "close", "tick_volume"]]
         # Validate positive prices
