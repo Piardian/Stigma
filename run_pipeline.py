@@ -9,6 +9,12 @@ Usage:
   - Telegram Alert Test: python run_pipeline.py --test-telegram
 """
 from __future__ import annotations
+if __name__ == "__main__" and ("--watch" in __import__("sys").argv):
+    import runpy as _singleton_runpy
+    from pathlib import Path as _SingletonPath
+    _singleton_guard = _singleton_runpy.run_path(str(_SingletonPath(__file__).with_name("deployment_singleton.py")))
+    _singleton_guard["acquire"](__file__)
+
 import argparse
 import json
 import logging
@@ -166,6 +172,9 @@ def scan_whitelisted_strategies(
                 d = evaluate_live_entry(df.iloc[:j+1], cost_price=total_cost,
                     strategy_mode=mode, macro_bias='dynamic' if macro == 'Begonya_Macro' else 0,
                     session_type=session, timeframe_minutes=minutes)
+                logger.info('ENTRY_DECISION symbol=%s mode=%s bar=%s signal=%s reason=%s',
+                    sym, mode, t, d.get('signal') is not None,
+                    d.get('reason', d.get('veto', 'NO_SIGNAL' if d.get('signal') is None else 'SIGNAL')))
                 if d['signal'] is not None:
                     payload = {**d['signal'], 'symbol':sym, 'timeframe':tf,
                         'strategy_mode':mode, 'macro_mode':macro, 'bar_time':str(t),
