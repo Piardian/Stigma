@@ -160,7 +160,7 @@ class SignalDeduplicator:
         self._seen.clear()
 
 
-def format_trade_open_message(signal: dict[str, Any]) -> str:
+def format_trade_open_message(signal: dict[str, Any], stats: dict[str, Any] | None = None) -> str:
     """Format quant entry signal payload into an institutional Telegram open alert."""
     sym = signal.get("symbol", "UNKNOWN")
     tf = signal.get("timeframe", "M15")
@@ -182,6 +182,20 @@ def format_trade_open_message(signal: dict[str, Any]) -> str:
     side_emoji = "🟢 LONG (ALIŞ)" if side == "LONG" else ("🔴 SHORT (SATIŞ)" if side == "SHORT" else side)
     hl_str = f"{hl:.1f} bars" if (hl is not None and hl == hl) else "N/A"
 
+    stats_block = ""
+    if stats:
+        tp = stats.get("tp_count", 0)
+        sl_c = stats.get("sl_count", 0)
+        be = stats.get("breakeven_count", 0)
+        wr = stats.get("win_rate", 0.0)
+        pnl = stats.get("cumulative_net_pnl", 0.0)
+        pnl_prefix = "+" if pnl >= 0 else ""
+        stats_block = (
+            f"\n🏆 <b>GÜNCEL PERFORMANS SAYACI:</b>\n"
+            f" 🎯 <b>TP (Kâr):</b> <code>{tp}</code> | 🛑 <b>SL (Kayıp):</b> <code>{sl_c}</code> | ⚖️ <b>BE:</b> <code>{be}</code>\n"
+            f" 📊 <b>Kazanma Oranı:</b> <code>%{wr:.1f}</code> | 💰 <b>Toplam Net Kâr:</b> <code>{pnl_prefix}{pnl:.2f} USD</code>\n"
+        )
+
     msg = (
         f"⚡ <b>STIGMA QUANT — İŞLEM AÇILDI</b> ⚡\n"
         f"━━━━━━━━━━━━━━━━━━━\n"
@@ -201,6 +215,7 @@ def format_trade_open_message(signal: dict[str, Any]) -> str:
         f" • Variance Ratio (VR): <code>{vr:.3f}</code>\n"
         f" • O-U Half-Life: <code>{hl_str}</code>\n"
         f" • Kalman Z-Score (Z_K): <code>{zk:.2f}</code>\n"
+        f"{stats_block}"
         f"━━━━━━━━━━━━━━━━━━━\n"
         f"🛡️ <i>Mod: RESEARCH SIMULATION (Stigma Live Monitor)</i>"
     )
@@ -337,12 +352,18 @@ def send_telegram_message(
 
 def send_telegram_alert(
     signal: dict[str, Any],
+    stats: dict[str, Any] | None = None,
     bot_token: str | None = None,
     chat_id: str | None = None,
     timeout_sec: float = 5.0,
 ) -> bool:
     """Dispatch trade entry message to Telegram."""
-    text = format_trade_open_message(signal)
+    if stats is None:
+        try:
+            stats = LivePerformanceTracker().get_stats()
+        except Exception:
+            stats = None
+    text = format_trade_open_message(signal, stats=stats)
     success = send_telegram_message(text, bot_token=bot_token, chat_id=chat_id, timeout_sec=timeout_sec)
     if success:
         logger.info("Telegram open alert sent for %s (%s)", signal.get("symbol"), signal.get("side"))
@@ -411,9 +432,9 @@ class LivePerformanceTracker:
         # If net_r > +0.05 or explicit TP2 hit -> TP
         # If net_r < -0.05 or explicit SL hit -> SL
         # Otherwise -> Breakeven
-        if net_r > 0.05 or "tp2" in reason:
+        if "tp2" in reason or net_r > 0.05:
             self.stats["tp_count"] += 1
-        elif net_r < -0.05 or "stop" in reason and "breakeven" not in reason:
+        elif ("stop" in reason and "time_stop" not in reason and "breakeven" not in reason and "trailing_stop" not in reason) or net_r < -0.05:
             self.stats["sl_count"] += 1
         else:
             self.stats["breakeven_count"] += 1
