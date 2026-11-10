@@ -31,6 +31,7 @@ COST_SPEC = {
     "XAUUSD": {"spread": 0.35, "commission": 0.15, "slippage": 0.10},
     "NAS100": {"spread": 2.0, "commission": 1.0, "slippage": 1.0},
     "BTCUSDT": {"spread": 2.0, "commission": 50.0, "slippage": 3.0},
+    "ETHUSDT": {"spread": 0.20, "commission": 3.0, "slippage": 0.30},
     "SOLUSDT": {"spread": 0.04, "commission": 0.12, "slippage": 0.04},
 }
 
@@ -40,7 +41,7 @@ DATA_TARGETS = {
         "bars": {"M15": 50000, "H1": 35000},
     },
     "BINANCE": {
-        "symbols": ["BTCUSDT", "SOLUSDT"],
+        "symbols": ["BTCUSDT", "ETHUSDT", "SOLUSDT"],
         "bars": {"M15": 100000, "H1": 35000},
     },
 }

@@ -103,6 +103,8 @@ def scan_whitelisted_strategies(
         return [], {}
     strategies = json.loads(path.read_text(encoding='utf-8')).get('whitelisted_strategies', [])
     cache = {}; last_times = {}; signals = []
+    from stigma.benchmark_recorder import BenchmarkRecorder
+    benchmark_recorder = BenchmarkRecorder() if "PYTEST_CURRENT_TEST" not in os.environ else None
     for st in strategies:
         src, sym, tf = (st[k].upper() for k in ('source', 'symbol', 'timeframe'))
         key = (src, sym, tf)
@@ -175,6 +177,10 @@ def scan_whitelisted_strategies(
                 logger.info('ENTRY_DECISION symbol=%s mode=%s bar=%s signal=%s reason=%s',
                     sym, mode, t, d.get('signal') is not None,
                     d.get('reason', d.get('veto', 'NO_SIGNAL' if d.get('signal') is None else 'SIGNAL')))
+                try:
+                    benchmark_recorder.record_evaluation(sym, tf, mode, macro, t, d)
+                except Exception:
+                    pass
                 if d['signal'] is not None:
                     payload = {**d['signal'], 'symbol':sym, 'timeframe':tf,
                         'strategy_mode':mode, 'macro_mode':macro, 'bar_time':str(t),
@@ -191,6 +197,10 @@ def scan_whitelisted_strategies(
                 position_tracker.mark_evaluated(sym, mode, t)
         if verbose:
             logger.info('Scanned %s %s %s through %s', sym, tf, mode, df.index[-1])
+    try:
+        benchmark_recorder.sync()
+    except Exception:
+        pass
     return signals, last_times
 
 

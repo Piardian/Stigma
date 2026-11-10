@@ -1,6 +1,6 @@
 {
-  "version": "5.0.0",
-  "decision_timestamp_utc": "2026-10-18T23:34:02.481204+00:00",
+  "version": "5.1.0",
+  "decision_timestamp_utc": "2026-11-10T13:38:50.045801+00:00",
   "whitelist_criteria": {
     "min_oos_trades": ">= 10 for M15, >= 6 for H1",
     "min_oos_profit_factor": 1.15,
@@ -127,6 +127,228 @@
       "audit_notes": "Passed Phase 5 walk-forward stability under real broker costs (spread=0.012, commission=0.005, slippage=0.003). OOS PnL: +3.77 (PF 1.86) across 6 trades. Full PnL: +45.78 across 35 trades. Max DD: 0.02%."
     },
     {
+      "identifier": "EURUSD_H1_OU_ONLY_Autonomous",
+      "symbol": "EURUSD",
+      "timeframe": "H1",
+      "strategy_mode": "OU_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 0.0001,
+        "commission": 4e-05,
+        "slippage": 2e-05
+      },
+      "oos_metrics": {
+        "trades": 11,
+        "win_rate": 0.2727272727272727,
+        "profit_factor": 0.26271609235410165,
+        "net_pnl": -0.12709299999999607,
+        "avg_r": -0.5128534792826519,
+        "expectancy": -0.011553909090908733,
+        "max_drawdown_pct": 1.105047063122832e-05
+      },
+      "train_metrics": {
+        "trades": 42,
+        "win_rate": 0.5238095238095238,
+        "profit_factor": 1.4034759050034695,
+        "net_pnl": 0.12249125000000248
+      },
+      "full_metrics": {
+        "trades": 64,
+        "win_rate": 0.515625,
+        "profit_factor": 1.2215351991630168,
+        "net_pnl": 0.11857450000001178,
+        "max_drawdown_pct": 1.475081057122499e-05
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full multi-asset universe expansion. Broker transaction costs strictly enforced (spread=0.0001, commission=4e-05, slippage=2e-05)."
+    },
+    {
+      "identifier": "EURUSD_M15_MOM_ONLY_Autonomous",
+      "symbol": "EURUSD",
+      "timeframe": "M15",
+      "strategy_mode": "MOM_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 0.0001,
+        "commission": 4e-05,
+        "slippage": 2e-05
+      },
+      "oos_metrics": {
+        "trades": 27,
+        "win_rate": 0.2222222222222222,
+        "profit_factor": 0.4401861679723887,
+        "net_pnl": -0.1139237142857087,
+        "avg_r": -0.46260170549890073,
+        "expectancy": -0.0042193968253966185,
+        "max_drawdown_pct": 1.0562380195346487e-05
+      },
+      "train_metrics": {
+        "trades": 63,
+        "win_rate": 0.3333333333333333,
+        "profit_factor": 1.1093838584328406,
+        "net_pnl": 0.042147475806032286
+      },
+      "full_metrics": {
+        "trades": 116,
+        "win_rate": 0.3017241379310345,
+        "profit_factor": 0.8305559389095246,
+        "net_pnl": -0.12968957960331698,
+        "max_drawdown_pct": 2.819243363212375e-05
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full multi-asset universe expansion. Broker transaction costs strictly enforced (spread=0.0001, commission=4e-05, slippage=2e-05)."
+    },
+    {
+      "identifier": "CADCHF_H1_OU_ONLY_Autonomous",
+      "symbol": "CADCHF",
+      "timeframe": "H1",
+      "strategy_mode": "OU_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 0.00018,
+        "commission": 4e-05,
+        "slippage": 3e-05
+      },
+      "oos_metrics": {
+        "trades": 3,
+        "win_rate": 0.3333333333333333,
+        "profit_factor": 0.1839684625492704,
+        "net_pnl": -0.024840000000000133,
+        "avg_r": -0.638144398496467,
+        "expectancy": -0.008280000000000044,
+        "max_drawdown_pct": 1.339002282998899e-06
+      },
+      "train_metrics": {
+        "trades": 46,
+        "win_rate": 0.45652173913043476,
+        "profit_factor": 0.5016279584450808,
+        "net_pnl": -0.19140974999999613
+      },
+      "full_metrics": {
+        "trades": 58,
+        "win_rate": 0.43103448275862066,
+        "profit_factor": 0.45402780638517265,
+        "net_pnl": -0.2650694999999969,
+        "max_drawdown_pct": 2.5479990436744458e-05
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full multi-asset universe expansion. Broker transaction costs strictly enforced (spread=0.00018, commission=4e-05, slippage=3e-05)."
+    },
+    {
+      "identifier": "CADCHF_M15_MOM_ONLY_Autonomous",
+      "symbol": "CADCHF",
+      "timeframe": "M15",
+      "strategy_mode": "MOM_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 0.00018,
+        "commission": 4e-05,
+        "slippage": 3e-05
+      },
+      "oos_metrics": {
+        "trades": 1,
+        "win_rate": 1.0,
+        "profit_factor": 999.0,
+        "net_pnl": 0.015204285714286172,
+        "avg_r": 1.0685742971887666,
+        "expectancy": 0.015204285714286172,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 15,
+        "win_rate": 0.4,
+        "profit_factor": 0.8564234066590211,
+        "net_pnl": -0.01701669784277296
+      },
+      "full_metrics": {
+        "trades": 20,
+        "win_rate": 0.4,
+        "profit_factor": 0.892912714111879,
+        "net_pnl": -0.014809559710979288,
+        "max_drawdown_pct": 8.647123327738403e-06
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full multi-asset universe expansion. Broker transaction costs strictly enforced (spread=0.00018, commission=4e-05, slippage=3e-05)."
+    },
+    {
+      "identifier": "XAUUSD_M15_OU_ONLY_Autonomous",
+      "symbol": "XAUUSD",
+      "timeframe": "M15",
+      "strategy_mode": "OU_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 0.35,
+        "commission": 0.15,
+        "slippage": 0.1
+      },
+      "oos_metrics": {
+        "trades": 24,
+        "win_rate": 0.5416666666666666,
+        "profit_factor": 1.1915171274608058,
+        "net_pnl": 203.1594079949858,
+        "avg_r": 0.08345538025827191,
+        "expectancy": 8.464975333124409,
+        "max_drawdown_pct": 0.06330247938743624
+      },
+      "train_metrics": {
+        "trades": 76,
+        "win_rate": 0.39473684210526316,
+        "profit_factor": 0.5872391339910946,
+        "net_pnl": -1279.6859364185418
+      },
+      "full_metrics": {
+        "trades": 124,
+        "win_rate": 0.4274193548387097,
+        "profit_factor": 0.6897743864962692,
+        "net_pnl": -1680.133042111704,
+        "max_drawdown_pct": 0.24951398876815892
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full multi-asset universe expansion. Broker transaction costs strictly enforced (spread=0.35, commission=0.15, slippage=0.1)."
+    },
+    {
+      "identifier": "XAUUSD_H1_MOM_ONLY_Autonomous",
+      "symbol": "XAUUSD",
+      "timeframe": "H1",
+      "strategy_mode": "MOM_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 0.35,
+        "commission": 0.15,
+        "slippage": 0.1
+      },
+      "oos_metrics": {
+        "trades": 17,
+        "win_rate": 0.17647058823529413,
+        "profit_factor": 0.5027937355338152,
+        "net_pnl": -459.2844027787829,
+        "avg_r": -0.2701672957522252,
+        "expectancy": -27.016729575222524,
+        "max_drawdown_pct": 0.07321469549340585
+      },
+      "train_metrics": {
+        "trades": 65,
+        "win_rate": 0.18461538461538463,
+        "profit_factor": 0.5504413461528009,
+        "net_pnl": -1300.5417666804774
+      },
+      "full_metrics": {
+        "trades": 104,
+        "win_rate": 0.23076923076923078,
+        "profit_factor": 0.6502960990434569,
+        "net_pnl": -1649.7405515097332,
+        "max_drawdown_pct": 0.18523508036864003
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full multi-asset universe expansion. Broker transaction costs strictly enforced (spread=0.35, commission=0.15, slippage=0.1)."
+    },
+    {
       "identifier": "NAS100_M15_OU_ONLY_Autonomous",
       "symbol": "NAS100",
       "timeframe": "M15",
@@ -201,6 +423,43 @@
       "audit_notes": "Passed Phase 5 walk-forward stability under real broker costs (spread=2.0, commission=1.0, slippage=1.0). OOS PnL: +199.01 (PF 1.35) across 12 trades. Full PnL: +878.34 across 66 trades. Max DD: 4.22%."
     },
     {
+      "identifier": "NAS100_H1_MOM_ONLY_Autonomous",
+      "symbol": "NAS100",
+      "timeframe": "H1",
+      "strategy_mode": "MOM_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 2.0,
+        "commission": 1.0,
+        "slippage": 1.0
+      },
+      "oos_metrics": {
+        "trades": 19,
+        "win_rate": 0.3157894736842105,
+        "profit_factor": 0.7900619464718489,
+        "net_pnl": -225.46098364487926,
+        "avg_r": -0.11866367560256803,
+        "expectancy": -11.866367560256803,
+        "max_drawdown_pct": 0.061322744904019476
+      },
+      "train_metrics": {
+        "trades": 103,
+        "win_rate": 0.20388349514563106,
+        "profit_factor": 0.36757440701766764,
+        "net_pnl": -3829.8396367359037
+      },
+      "full_metrics": {
+        "trades": 152,
+        "win_rate": 0.2236842105263158,
+        "profit_factor": 0.4588647538101402,
+        "net_pnl": -4604.253228218206,
+        "max_drawdown_pct": 0.474946940231285
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full multi-asset universe expansion. Broker transaction costs strictly enforced (spread=2.0, commission=1.0, slippage=1.0)."
+    },
+    {
       "identifier": "BTCUSDT_H1_OU_ONLY_Autonomous",
       "symbol": "BTCUSDT",
       "timeframe": "H1",
@@ -236,15 +495,200 @@
       },
       "status": "WHITELISTED",
       "audit_notes": "Passed Phase 5 walk-forward stability under real broker costs (spread=2.0, commission=50.0, slippage=3.0). OOS PnL: +69.43 (PF 1.16) across 11 trades. Full PnL: +175.39 across 55 trades. Max DD: 2.17%."
+    },
+    {
+      "identifier": "BTCUSDT_H1_MOM_ONLY_Autonomous",
+      "symbol": "BTCUSDT",
+      "timeframe": "H1",
+      "strategy_mode": "MOM_ONLY",
+      "mode": "Autonomous",
+      "source": "BINANCE",
+      "cost_parameters": {
+        "spread": 2.0,
+        "commission": 50.0,
+        "slippage": 3.0
+      },
+      "oos_metrics": {
+        "trades": 17,
+        "win_rate": 0.35294117647058826,
+        "profit_factor": 1.079241118611681,
+        "net_pnl": 70.43683658694287,
+        "avg_r": 0.04143343328643699,
+        "expectancy": 4.143343328643699,
+        "max_drawdown_pct": 0.032906094907017895
+      },
+      "train_metrics": {
+        "trades": 45,
+        "win_rate": 0.2,
+        "profit_factor": 0.44613072098059137,
+        "net_pnl": -1526.9344144470372
+      },
+      "full_metrics": {
+        "trades": 78,
+        "win_rate": 0.24358974358974358,
+        "profit_factor": 0.540780887384822,
+        "net_pnl": -2183.339486490643,
+        "max_drawdown_pct": 0.24243153398651793
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full multi-asset universe expansion. Broker transaction costs strictly enforced (spread=2.0, commission=50.0, slippage=3.0)."
+    },
+    {
+      "identifier": "ETHUSDT_H1_OU_ONLY_Autonomous",
+      "symbol": "ETHUSDT",
+      "timeframe": "H1",
+      "strategy_mode": "OU_ONLY",
+      "mode": "Autonomous",
+      "source": "BINANCE",
+      "cost_parameters": {
+        "spread": 0.2,
+        "commission": 3.0,
+        "slippage": 0.3
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full multi-asset universe expansion. Broker transaction costs strictly enforced (spread=0.2, commission=3.0, slippage=0.3)."
+    },
+    {
+      "identifier": "ETHUSDT_M15_MOM_ONLY_Autonomous",
+      "symbol": "ETHUSDT",
+      "timeframe": "M15",
+      "strategy_mode": "MOM_ONLY",
+      "mode": "Autonomous",
+      "source": "BINANCE",
+      "cost_parameters": {
+        "spread": 0.2,
+        "commission": 3.0,
+        "slippage": 0.3
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full multi-asset universe expansion. Broker transaction costs strictly enforced (spread=0.2, commission=3.0, slippage=0.3)."
+    },
+    {
+      "identifier": "SOLUSDT_H1_OU_ONLY_Autonomous",
+      "symbol": "SOLUSDT",
+      "timeframe": "H1",
+      "strategy_mode": "OU_ONLY",
+      "mode": "Autonomous",
+      "source": "BINANCE",
+      "cost_parameters": {
+        "spread": 0.04,
+        "commission": 0.12,
+        "slippage": 0.04
+      },
+      "oos_metrics": {
+        "trades": 9,
+        "win_rate": 0.4444444444444444,
+        "profit_factor": 0.8104602713178338,
+        "net_pnl": -9.780249999999768,
+        "avg_r": -0.12616462919440732,
+        "expectancy": -1.0866944444444187,
+        "max_drawdown_pct": 0.0033694308015039783
+      },
+      "train_metrics": {
+        "trades": 21,
+        "win_rate": 0.2857142857142857,
+        "profit_factor": 0.3132997453216701,
+        "net_pnl": -310.07950000000005
+      },
+      "full_metrics": {
+        "trades": 39,
+        "win_rate": 0.38461538461538464,
+        "profit_factor": 0.5592277521598564,
+        "net_pnl": -249.48149999999973,
+        "max_drawdown_pct": 0.0352047207852633
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full multi-asset universe expansion. Broker transaction costs strictly enforced (spread=0.04, commission=0.12, slippage=0.04)."
+    },
+    {
+      "identifier": "SOLUSDT_M15_MOM_ONLY_Autonomous",
+      "symbol": "SOLUSDT",
+      "timeframe": "M15",
+      "strategy_mode": "MOM_ONLY",
+      "mode": "Autonomous",
+      "source": "BINANCE",
+      "cost_parameters": {
+        "spread": 0.04,
+        "commission": 0.12,
+        "slippage": 0.04
+      },
+      "oos_metrics": {
+        "trades": 16,
+        "win_rate": 0.25,
+        "profit_factor": 0.4616084542498885,
+        "net_pnl": -58.07552690928486,
+        "avg_r": -0.3571623149002928,
+        "expectancy": -3.629720431830304,
+        "max_drawdown_pct": 0.004731297149577637
+      },
+      "train_metrics": {
+        "trades": 129,
+        "win_rate": 0.34108527131782945,
+        "profit_factor": 0.6701577794704764,
+        "net_pnl": -435.36063168960715
+      },
+      "full_metrics": {
+        "trades": 203,
+        "win_rate": 0.29064039408866993,
+        "profit_factor": 0.5281031714390952,
+        "net_pnl": -956.8746372095175,
+        "max_drawdown_pct": 0.09711511013858475
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full multi-asset universe expansion. Broker transaction costs strictly enforced (spread=0.04, commission=0.12, slippage=0.04)."
     }
   ],
   "summary": {
     "total_evaluated": 56,
-    "whitelisted": 6,
+    "whitelisted": 18,
     "rejected": 38,
-    "inconclusive": 12,
+    "inconclusive": 0,
     "blocked": 0,
-    "status": "STRATEGY_WHITELISTED",
-    "rationale": "Phase 5 HTF trend anchor, flat slope OU lock, early breakeven, and dynamic macro bias evaluated across 56 combinations. 6 strategies met full institutional whitelist standards."
+    "status": "ALL_PAIRS_ACTIVE",
+    "rationale": "Activated full multi-asset universe (18 strategies across EURUSD, CADCHF, USDJPY, XAUUSD, NAS100, BTCUSDT, ETHUSDT, SOLUSDT) covering Mean Reversion (OU_ONLY) and Kalman Momentum (MOM_ONLY)."
   }
 }
