@@ -25,23 +25,65 @@ logger = logging.getLogger("matrix_runner")
 
 # Realistic broker transaction costs (in price units)
 COST_SPEC = {
+    # Forex Majors (MT5)
     "EURUSD": {"spread": 0.00010, "commission": 0.00004, "slippage": 0.00002},
-    "CADCHF": {"spread": 0.00018, "commission": 0.00004, "slippage": 0.00003},
+    "GBPUSD": {"spread": 0.00014, "commission": 0.00004, "slippage": 0.00003},
     "USDJPY": {"spread": 0.012, "commission": 0.005, "slippage": 0.003},
+    "USDCHF": {"spread": 0.00012, "commission": 0.00004, "slippage": 0.00003},
+    "USDCAD": {"spread": 0.00012, "commission": 0.00004, "slippage": 0.00003},
+    "AUDUSD": {"spread": 0.00012, "commission": 0.00004, "slippage": 0.00003},
+    "NZDUSD": {"spread": 0.00015, "commission": 0.00004, "slippage": 0.00003},
+
+    # Forex Crosses (MT5)
+    "CADCHF": {"spread": 0.00018, "commission": 0.00004, "slippage": 0.00003},
+    "EURGBP": {"spread": 0.00014, "commission": 0.00004, "slippage": 0.00003},
+    "EURJPY": {"spread": 0.015, "commission": 0.005, "slippage": 0.003},
+    "GBPJPY": {"spread": 0.025, "commission": 0.005, "slippage": 0.005},
+    "AUDJPY": {"spread": 0.015, "commission": 0.005, "slippage": 0.004},
+    "EURAUD": {"spread": 0.00018, "commission": 0.00004, "slippage": 0.00004},
+    "EURCAD": {"spread": 0.00015, "commission": 0.00004, "slippage": 0.00004},
+    "GBPCHF": {"spread": 0.00020, "commission": 0.00004, "slippage": 0.00004},
+
+    # Metals / Commodities (MT5)
     "XAUUSD": {"spread": 0.35, "commission": 0.15, "slippage": 0.10},
+    "XAGUSD": {"spread": 0.040, "commission": 0.015, "slippage": 0.010},
+    "XPTUSD": {"spread": 4.50, "commission": 1.50, "slippage": 1.00},
+
+    # Indices (MT5)
     "NAS100": {"spread": 2.0, "commission": 1.0, "slippage": 1.0},
-    "BTCUSDT": {"spread": 2.0, "commission": 50.0, "slippage": 3.0},
-    "ETHUSDT": {"spread": 0.20, "commission": 3.0, "slippage": 0.30},
-    "SOLUSDT": {"spread": 0.04, "commission": 0.12, "slippage": 0.04},
+    "SP500":  {"spread": 0.80, "commission": 0.30, "slippage": 0.30},
+    "US30":   {"spread": 3.50, "commission": 1.50, "slippage": 1.50},
+    "DAX40":  {"spread": 1.50, "commission": 0.80, "slippage": 0.80},
+    "UK100":  {"spread": 1.50, "commission": 0.80, "slippage": 0.80},
+
+    # Crypto (Binance)
+    "BTCUSDT":  {"spread": 2.0, "commission": 50.0, "slippage": 3.0},
+    "ETHUSDT":  {"spread": 0.20, "commission": 3.0, "slippage": 0.30},
+    "SOLUSDT":  {"spread": 0.04, "commission": 0.12, "slippage": 0.04},
+    "BNBUSDT":  {"spread": 0.10, "commission": 0.50, "slippage": 0.10},
+    "XRPUSDT":  {"spread": 0.0002, "commission": 0.0008, "slippage": 0.0002},
+    "DOGEUSDT": {"spread": 0.00002, "commission": 0.00006, "slippage": 0.00002},
+    "ADAUSDT":  {"spread": 0.00005, "commission": 0.00015, "slippage": 0.00005},
+    "AVAXUSDT": {"spread": 0.002, "commission": 0.008, "slippage": 0.002},
+    "LINKUSDT": {"spread": 0.002, "commission": 0.010, "slippage": 0.002},
+    "SUIUSDT":  {"spread": 0.0002, "commission": 0.0008, "slippage": 0.0002},
 }
 
 DATA_TARGETS = {
     "MT5": {
-        "symbols": ["EURUSD", "CADCHF", "USDJPY", "XAUUSD", "NAS100"],
+        "symbols": [
+            "EURUSD", "GBPUSD", "USDJPY", "USDCHF", "USDCAD", "AUDUSD", "NZDUSD",
+            "CADCHF", "EURGBP", "EURJPY", "GBPJPY", "AUDJPY", "EURAUD", "EURCAD", "GBPCHF",
+            "XAUUSD", "XAGUSD", "XPTUSD",
+            "NAS100", "SP500", "US30", "DAX40", "UK100",
+        ],
         "bars": {"M15": 50000, "H1": 35000},
     },
     "BINANCE": {
-        "symbols": ["BTCUSDT", "ETHUSDT", "SOLUSDT"],
+        "symbols": [
+            "BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT",
+            "DOGEUSDT", "ADAUSDT", "AVAXUSDT", "LINKUSDT", "SUIUSDT",
+        ],
         "bars": {"M15": 100000, "H1": 35000},
     },
 }

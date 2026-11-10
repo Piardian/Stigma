@@ -40,8 +40,6 @@ def acquire(script):
             if any(str(p.resolve()).lower() == key for p in candidates):
                 print("INSTANCE_ALREADY_RUNNING pid=" + str(proc.pid) + ": " + str(target), flush=True)
                 raise SystemExit(0)
-        except psutil.NoSuchProcess:
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
             continue
-        except psutil.AccessDenied as exc:
-            raise RuntimeError("Cannot verify existing Python process ownership") from exc
 

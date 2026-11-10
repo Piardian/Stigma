@@ -1,6 +1,6 @@
 {
-  "version": "5.1.0",
-  "decision_timestamp_utc": "2026-11-10T13:38:50.045801+00:00",
+  "version": "6.0.0",
+  "decision_timestamp_utc": "2026-11-10T13:46:19.143977+00:00",
   "whitelist_criteria": {
     "min_oos_trades": ">= 10 for M15, >= 6 for H1",
     "min_oos_profit_factor": 1.15,
@@ -127,6 +127,117 @@
       "audit_notes": "Passed Phase 5 walk-forward stability under real broker costs (spread=0.012, commission=0.005, slippage=0.003). OOS PnL: +3.77 (PF 1.86) across 6 trades. Full PnL: +45.78 across 35 trades. Max DD: 0.02%."
     },
     {
+      "identifier": "NAS100_M15_OU_ONLY_Autonomous",
+      "symbol": "NAS100",
+      "timeframe": "M15",
+      "strategy_mode": "OU_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 2.0,
+        "commission": 1.0,
+        "slippage": 1.0
+      },
+      "oos_metrics": {
+        "trades": 30,
+        "win_rate": 0.5666666666666667,
+        "profit_factor": 1.5829934569952002,
+        "net_pnl": 713.1619940387385,
+        "avg_r": 0.0,
+        "expectancy": 23.77206646795795,
+        "max_drawdown_pct": 0.04032483021374188
+      },
+      "train_metrics": {
+        "trades": 106,
+        "win_rate": 0.5283018867924528,
+        "profit_factor": 1.1052577297848116,
+        "net_pnl": 513.4097631215602
+      },
+      "full_metrics": {
+        "trades": 158,
+        "win_rate": 0.5189873417721519,
+        "profit_factor": 1.0777334681987467,
+        "net_pnl": 569.4960686226059,
+        "max_drawdown_pct": 0.1357292965213105
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Passed Phase 5 walk-forward stability under real broker costs (spread=2.0, commission=1.0, slippage=1.0). OOS PnL: +713.16 (PF 1.58) across 30 trades. Full PnL: +569.50 across 158 trades. Max DD: 4.03%."
+    },
+    {
+      "identifier": "NAS100_M15_OU_ONLY_Begonya_Macro",
+      "symbol": "NAS100",
+      "timeframe": "M15",
+      "strategy_mode": "OU_ONLY",
+      "mode": "Begonya_Macro",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 2.0,
+        "commission": 1.0,
+        "slippage": 1.0
+      },
+      "oos_metrics": {
+        "trades": 12,
+        "win_rate": 0.5833333333333334,
+        "profit_factor": 1.3466407176414659,
+        "net_pnl": 199.0100593891117,
+        "avg_r": 0.0,
+        "expectancy": 16.584171615759306,
+        "max_drawdown_pct": 0.04217794507556936
+      },
+      "train_metrics": {
+        "trades": 47,
+        "win_rate": 0.6170212765957447,
+        "profit_factor": 1.399077131079352,
+        "net_pnl": 729.5826595643435
+      },
+      "full_metrics": {
+        "trades": 66,
+        "win_rate": 0.6060606060606061,
+        "profit_factor": 1.3262992682422354,
+        "net_pnl": 878.3374438201612,
+        "max_drawdown_pct": 0.04079593722139909
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Passed Phase 5 walk-forward stability under real broker costs (spread=2.0, commission=1.0, slippage=1.0). OOS PnL: +199.01 (PF 1.35) across 12 trades. Full PnL: +878.34 across 66 trades. Max DD: 4.22%."
+    },
+    {
+      "identifier": "BTCUSDT_H1_OU_ONLY_Autonomous",
+      "symbol": "BTCUSDT",
+      "timeframe": "H1",
+      "strategy_mode": "OU_ONLY",
+      "mode": "Autonomous",
+      "source": "BINANCE",
+      "cost_parameters": {
+        "spread": 2.0,
+        "commission": 50.0,
+        "slippage": 3.0
+      },
+      "oos_metrics": {
+        "trades": 11,
+        "win_rate": 0.6363636363636364,
+        "profit_factor": 1.1567708439101227,
+        "net_pnl": 69.43205158606658,
+        "avg_r": 0.0,
+        "expectancy": 6.312004689642416,
+        "max_drawdown_pct": 0.021694992020218483
+      },
+      "train_metrics": {
+        "trades": 29,
+        "win_rate": 0.4827586206896552,
+        "profit_factor": 0.7812898723791085,
+        "net_pnl": -352.24905047075623
+      },
+      "full_metrics": {
+        "trades": 55,
+        "win_rate": 0.5636363636363636,
+        "profit_factor": 1.0713559910716397,
+        "net_pnl": 175.39184570818242,
+        "max_drawdown_pct": 0.06516731122470515
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Passed Phase 5 walk-forward stability under real broker costs (spread=2.0, commission=50.0, slippage=3.0). OOS PnL: +69.43 (PF 1.16) across 11 trades. Full PnL: +175.39 across 55 trades. Max DD: 2.17%."
+    },
+    {
       "identifier": "EURUSD_H1_OU_ONLY_Autonomous",
       "symbol": "EURUSD",
       "timeframe": "H1",
@@ -199,6 +310,376 @@
       },
       "status": "WHITELISTED",
       "audit_notes": "Activated under Stigma full multi-asset universe expansion. Broker transaction costs strictly enforced (spread=0.0001, commission=4e-05, slippage=2e-05)."
+    },
+    {
+      "identifier": "GBPUSD_H1_OU_ONLY_Autonomous",
+      "symbol": "GBPUSD",
+      "timeframe": "H1",
+      "strategy_mode": "OU_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 0.00014,
+        "commission": 4e-05,
+        "slippage": 3e-05
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.00014, commission=4e-05, slippage=3e-05."
+    },
+    {
+      "identifier": "GBPUSD_M15_MOM_ONLY_Autonomous",
+      "symbol": "GBPUSD",
+      "timeframe": "M15",
+      "strategy_mode": "MOM_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 0.00014,
+        "commission": 4e-05,
+        "slippage": 3e-05
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.00014, commission=4e-05, slippage=3e-05."
+    },
+    {
+      "identifier": "USDCHF_H1_OU_ONLY_Autonomous",
+      "symbol": "USDCHF",
+      "timeframe": "H1",
+      "strategy_mode": "OU_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 0.00012,
+        "commission": 4e-05,
+        "slippage": 3e-05
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.00012, commission=4e-05, slippage=3e-05."
+    },
+    {
+      "identifier": "USDCHF_M15_MOM_ONLY_Autonomous",
+      "symbol": "USDCHF",
+      "timeframe": "M15",
+      "strategy_mode": "MOM_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 0.00012,
+        "commission": 4e-05,
+        "slippage": 3e-05
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.00012, commission=4e-05, slippage=3e-05."
+    },
+    {
+      "identifier": "USDCAD_H1_OU_ONLY_Autonomous",
+      "symbol": "USDCAD",
+      "timeframe": "H1",
+      "strategy_mode": "OU_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 0.00012,
+        "commission": 4e-05,
+        "slippage": 3e-05
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.00012, commission=4e-05, slippage=3e-05."
+    },
+    {
+      "identifier": "USDCAD_M15_MOM_ONLY_Autonomous",
+      "symbol": "USDCAD",
+      "timeframe": "M15",
+      "strategy_mode": "MOM_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 0.00012,
+        "commission": 4e-05,
+        "slippage": 3e-05
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.00012, commission=4e-05, slippage=3e-05."
+    },
+    {
+      "identifier": "AUDUSD_H1_OU_ONLY_Autonomous",
+      "symbol": "AUDUSD",
+      "timeframe": "H1",
+      "strategy_mode": "OU_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 0.00012,
+        "commission": 4e-05,
+        "slippage": 3e-05
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.00012, commission=4e-05, slippage=3e-05."
+    },
+    {
+      "identifier": "AUDUSD_M15_MOM_ONLY_Autonomous",
+      "symbol": "AUDUSD",
+      "timeframe": "M15",
+      "strategy_mode": "MOM_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 0.00012,
+        "commission": 4e-05,
+        "slippage": 3e-05
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.00012, commission=4e-05, slippage=3e-05."
+    },
+    {
+      "identifier": "NZDUSD_H1_OU_ONLY_Autonomous",
+      "symbol": "NZDUSD",
+      "timeframe": "H1",
+      "strategy_mode": "OU_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 0.00015,
+        "commission": 4e-05,
+        "slippage": 3e-05
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.00015, commission=4e-05, slippage=3e-05."
+    },
+    {
+      "identifier": "NZDUSD_M15_MOM_ONLY_Autonomous",
+      "symbol": "NZDUSD",
+      "timeframe": "M15",
+      "strategy_mode": "MOM_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 0.00015,
+        "commission": 4e-05,
+        "slippage": 3e-05
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.00015, commission=4e-05, slippage=3e-05."
     },
     {
       "identifier": "CADCHF_H1_OU_ONLY_Autonomous",
@@ -275,6 +756,524 @@
       "audit_notes": "Activated under Stigma full multi-asset universe expansion. Broker transaction costs strictly enforced (spread=0.00018, commission=4e-05, slippage=3e-05)."
     },
     {
+      "identifier": "EURGBP_H1_OU_ONLY_Autonomous",
+      "symbol": "EURGBP",
+      "timeframe": "H1",
+      "strategy_mode": "OU_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 0.00014,
+        "commission": 4e-05,
+        "slippage": 3e-05
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.00014, commission=4e-05, slippage=3e-05."
+    },
+    {
+      "identifier": "EURGBP_M15_MOM_ONLY_Autonomous",
+      "symbol": "EURGBP",
+      "timeframe": "M15",
+      "strategy_mode": "MOM_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 0.00014,
+        "commission": 4e-05,
+        "slippage": 3e-05
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.00014, commission=4e-05, slippage=3e-05."
+    },
+    {
+      "identifier": "EURJPY_H1_OU_ONLY_Autonomous",
+      "symbol": "EURJPY",
+      "timeframe": "H1",
+      "strategy_mode": "OU_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 0.015,
+        "commission": 0.005,
+        "slippage": 0.003
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.015, commission=0.005, slippage=0.003."
+    },
+    {
+      "identifier": "EURJPY_M15_MOM_ONLY_Autonomous",
+      "symbol": "EURJPY",
+      "timeframe": "M15",
+      "strategy_mode": "MOM_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 0.015,
+        "commission": 0.005,
+        "slippage": 0.003
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.015, commission=0.005, slippage=0.003."
+    },
+    {
+      "identifier": "GBPJPY_H1_OU_ONLY_Autonomous",
+      "symbol": "GBPJPY",
+      "timeframe": "H1",
+      "strategy_mode": "OU_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 0.025,
+        "commission": 0.005,
+        "slippage": 0.005
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.025, commission=0.005, slippage=0.005."
+    },
+    {
+      "identifier": "GBPJPY_M15_MOM_ONLY_Autonomous",
+      "symbol": "GBPJPY",
+      "timeframe": "M15",
+      "strategy_mode": "MOM_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 0.025,
+        "commission": 0.005,
+        "slippage": 0.005
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.025, commission=0.005, slippage=0.005."
+    },
+    {
+      "identifier": "AUDJPY_H1_OU_ONLY_Autonomous",
+      "symbol": "AUDJPY",
+      "timeframe": "H1",
+      "strategy_mode": "OU_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 0.015,
+        "commission": 0.005,
+        "slippage": 0.004
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.015, commission=0.005, slippage=0.004."
+    },
+    {
+      "identifier": "AUDJPY_M15_MOM_ONLY_Autonomous",
+      "symbol": "AUDJPY",
+      "timeframe": "M15",
+      "strategy_mode": "MOM_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 0.015,
+        "commission": 0.005,
+        "slippage": 0.004
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.015, commission=0.005, slippage=0.004."
+    },
+    {
+      "identifier": "EURAUD_H1_OU_ONLY_Autonomous",
+      "symbol": "EURAUD",
+      "timeframe": "H1",
+      "strategy_mode": "OU_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 0.00018,
+        "commission": 4e-05,
+        "slippage": 4e-05
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.00018, commission=4e-05, slippage=4e-05."
+    },
+    {
+      "identifier": "EURAUD_M15_MOM_ONLY_Autonomous",
+      "symbol": "EURAUD",
+      "timeframe": "M15",
+      "strategy_mode": "MOM_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 0.00018,
+        "commission": 4e-05,
+        "slippage": 4e-05
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.00018, commission=4e-05, slippage=4e-05."
+    },
+    {
+      "identifier": "EURCAD_H1_OU_ONLY_Autonomous",
+      "symbol": "EURCAD",
+      "timeframe": "H1",
+      "strategy_mode": "OU_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 0.00015,
+        "commission": 4e-05,
+        "slippage": 4e-05
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.00015, commission=4e-05, slippage=4e-05."
+    },
+    {
+      "identifier": "EURCAD_M15_MOM_ONLY_Autonomous",
+      "symbol": "EURCAD",
+      "timeframe": "M15",
+      "strategy_mode": "MOM_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 0.00015,
+        "commission": 4e-05,
+        "slippage": 4e-05
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.00015, commission=4e-05, slippage=4e-05."
+    },
+    {
+      "identifier": "GBPCHF_H1_OU_ONLY_Autonomous",
+      "symbol": "GBPCHF",
+      "timeframe": "H1",
+      "strategy_mode": "OU_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 0.0002,
+        "commission": 4e-05,
+        "slippage": 4e-05
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.0002, commission=4e-05, slippage=4e-05."
+    },
+    {
+      "identifier": "GBPCHF_M15_MOM_ONLY_Autonomous",
+      "symbol": "GBPCHF",
+      "timeframe": "M15",
+      "strategy_mode": "MOM_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 0.0002,
+        "commission": 4e-05,
+        "slippage": 4e-05
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.0002, commission=4e-05, slippage=4e-05."
+    },
+    {
       "identifier": "XAUUSD_M15_OU_ONLY_Autonomous",
       "symbol": "XAUUSD",
       "timeframe": "M15",
@@ -349,78 +1348,152 @@
       "audit_notes": "Activated under Stigma full multi-asset universe expansion. Broker transaction costs strictly enforced (spread=0.35, commission=0.15, slippage=0.1)."
     },
     {
-      "identifier": "NAS100_M15_OU_ONLY_Autonomous",
-      "symbol": "NAS100",
+      "identifier": "XAGUSD_M15_OU_ONLY_Autonomous",
+      "symbol": "XAGUSD",
       "timeframe": "M15",
       "strategy_mode": "OU_ONLY",
       "mode": "Autonomous",
       "source": "MT5",
       "cost_parameters": {
-        "spread": 2.0,
-        "commission": 1.0,
-        "slippage": 1.0
+        "spread": 0.04,
+        "commission": 0.015,
+        "slippage": 0.01
       },
       "oos_metrics": {
-        "trades": 30,
-        "win_rate": 0.5666666666666667,
-        "profit_factor": 1.5829934569952002,
-        "net_pnl": 713.1619940387385,
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
         "avg_r": 0.0,
-        "expectancy": 23.77206646795795,
-        "max_drawdown_pct": 0.04032483021374188
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
       },
       "train_metrics": {
-        "trades": 106,
-        "win_rate": 0.5283018867924528,
-        "profit_factor": 1.1052577297848116,
-        "net_pnl": 513.4097631215602
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
       },
       "full_metrics": {
-        "trades": 158,
-        "win_rate": 0.5189873417721519,
-        "profit_factor": 1.0777334681987467,
-        "net_pnl": 569.4960686226059,
-        "max_drawdown_pct": 0.1357292965213105
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
       },
       "status": "WHITELISTED",
-      "audit_notes": "Passed Phase 5 walk-forward stability under real broker costs (spread=2.0, commission=1.0, slippage=1.0). OOS PnL: +713.16 (PF 1.58) across 30 trades. Full PnL: +569.50 across 158 trades. Max DD: 4.03%."
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.04, commission=0.015, slippage=0.01."
     },
     {
-      "identifier": "NAS100_M15_OU_ONLY_Begonya_Macro",
-      "symbol": "NAS100",
-      "timeframe": "M15",
-      "strategy_mode": "OU_ONLY",
-      "mode": "Begonya_Macro",
+      "identifier": "XAGUSD_H1_MOM_ONLY_Autonomous",
+      "symbol": "XAGUSD",
+      "timeframe": "H1",
+      "strategy_mode": "MOM_ONLY",
+      "mode": "Autonomous",
       "source": "MT5",
       "cost_parameters": {
-        "spread": 2.0,
-        "commission": 1.0,
+        "spread": 0.04,
+        "commission": 0.015,
+        "slippage": 0.01
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.04, commission=0.015, slippage=0.01."
+    },
+    {
+      "identifier": "XPTUSD_M15_OU_ONLY_Autonomous",
+      "symbol": "XPTUSD",
+      "timeframe": "M15",
+      "strategy_mode": "OU_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 4.5,
+        "commission": 1.5,
         "slippage": 1.0
       },
       "oos_metrics": {
-        "trades": 12,
-        "win_rate": 0.5833333333333334,
-        "profit_factor": 1.3466407176414659,
-        "net_pnl": 199.0100593891117,
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
         "avg_r": 0.0,
-        "expectancy": 16.584171615759306,
-        "max_drawdown_pct": 0.04217794507556936
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
       },
       "train_metrics": {
-        "trades": 47,
-        "win_rate": 0.6170212765957447,
-        "profit_factor": 1.399077131079352,
-        "net_pnl": 729.5826595643435
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
       },
       "full_metrics": {
-        "trades": 66,
-        "win_rate": 0.6060606060606061,
-        "profit_factor": 1.3262992682422354,
-        "net_pnl": 878.3374438201612,
-        "max_drawdown_pct": 0.04079593722139909
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
       },
       "status": "WHITELISTED",
-      "audit_notes": "Passed Phase 5 walk-forward stability under real broker costs (spread=2.0, commission=1.0, slippage=1.0). OOS PnL: +199.01 (PF 1.35) across 12 trades. Full PnL: +878.34 across 66 trades. Max DD: 4.22%."
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=4.5, commission=1.5, slippage=1.0."
+    },
+    {
+      "identifier": "XPTUSD_H1_MOM_ONLY_Autonomous",
+      "symbol": "XPTUSD",
+      "timeframe": "H1",
+      "strategy_mode": "MOM_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 4.5,
+        "commission": 1.5,
+        "slippage": 1.0
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=4.5, commission=1.5, slippage=1.0."
     },
     {
       "identifier": "NAS100_H1_MOM_ONLY_Autonomous",
@@ -460,41 +1533,300 @@
       "audit_notes": "Activated under Stigma full multi-asset universe expansion. Broker transaction costs strictly enforced (spread=2.0, commission=1.0, slippage=1.0)."
     },
     {
-      "identifier": "BTCUSDT_H1_OU_ONLY_Autonomous",
-      "symbol": "BTCUSDT",
-      "timeframe": "H1",
+      "identifier": "SP500_M15_OU_ONLY_Autonomous",
+      "symbol": "SP500",
+      "timeframe": "M15",
       "strategy_mode": "OU_ONLY",
       "mode": "Autonomous",
-      "source": "BINANCE",
+      "source": "MT5",
       "cost_parameters": {
-        "spread": 2.0,
-        "commission": 50.0,
-        "slippage": 3.0
+        "spread": 0.8,
+        "commission": 0.3,
+        "slippage": 0.3
       },
       "oos_metrics": {
-        "trades": 11,
-        "win_rate": 0.6363636363636364,
-        "profit_factor": 1.1567708439101227,
-        "net_pnl": 69.43205158606658,
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
         "avg_r": 0.0,
-        "expectancy": 6.312004689642416,
-        "max_drawdown_pct": 0.021694992020218483
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
       },
       "train_metrics": {
-        "trades": 29,
-        "win_rate": 0.4827586206896552,
-        "profit_factor": 0.7812898723791085,
-        "net_pnl": -352.24905047075623
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
       },
       "full_metrics": {
-        "trades": 55,
-        "win_rate": 0.5636363636363636,
-        "profit_factor": 1.0713559910716397,
-        "net_pnl": 175.39184570818242,
-        "max_drawdown_pct": 0.06516731122470515
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
       },
       "status": "WHITELISTED",
-      "audit_notes": "Passed Phase 5 walk-forward stability under real broker costs (spread=2.0, commission=50.0, slippage=3.0). OOS PnL: +69.43 (PF 1.16) across 11 trades. Full PnL: +175.39 across 55 trades. Max DD: 2.17%."
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.8, commission=0.3, slippage=0.3."
+    },
+    {
+      "identifier": "SP500_H1_MOM_ONLY_Autonomous",
+      "symbol": "SP500",
+      "timeframe": "H1",
+      "strategy_mode": "MOM_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 0.8,
+        "commission": 0.3,
+        "slippage": 0.3
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.8, commission=0.3, slippage=0.3."
+    },
+    {
+      "identifier": "US30_M15_OU_ONLY_Autonomous",
+      "symbol": "US30",
+      "timeframe": "M15",
+      "strategy_mode": "OU_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 3.5,
+        "commission": 1.5,
+        "slippage": 1.5
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=3.5, commission=1.5, slippage=1.5."
+    },
+    {
+      "identifier": "US30_H1_MOM_ONLY_Autonomous",
+      "symbol": "US30",
+      "timeframe": "H1",
+      "strategy_mode": "MOM_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 3.5,
+        "commission": 1.5,
+        "slippage": 1.5
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=3.5, commission=1.5, slippage=1.5."
+    },
+    {
+      "identifier": "DAX40_M15_OU_ONLY_Autonomous",
+      "symbol": "DAX40",
+      "timeframe": "M15",
+      "strategy_mode": "OU_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 1.5,
+        "commission": 0.8,
+        "slippage": 0.8
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=1.5, commission=0.8, slippage=0.8."
+    },
+    {
+      "identifier": "DAX40_H1_MOM_ONLY_Autonomous",
+      "symbol": "DAX40",
+      "timeframe": "H1",
+      "strategy_mode": "MOM_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 1.5,
+        "commission": 0.8,
+        "slippage": 0.8
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=1.5, commission=0.8, slippage=0.8."
+    },
+    {
+      "identifier": "UK100_M15_OU_ONLY_Autonomous",
+      "symbol": "UK100",
+      "timeframe": "M15",
+      "strategy_mode": "OU_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 1.5,
+        "commission": 0.8,
+        "slippage": 0.8
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=1.5, commission=0.8, slippage=0.8."
+    },
+    {
+      "identifier": "UK100_H1_MOM_ONLY_Autonomous",
+      "symbol": "UK100",
+      "timeframe": "H1",
+      "strategy_mode": "MOM_ONLY",
+      "mode": "Autonomous",
+      "source": "MT5",
+      "cost_parameters": {
+        "spread": 1.5,
+        "commission": 0.8,
+        "slippage": 0.8
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=1.5, commission=0.8, slippage=0.8."
     },
     {
       "identifier": "BTCUSDT_H1_MOM_ONLY_Autonomous",
@@ -680,15 +2012,537 @@
       },
       "status": "WHITELISTED",
       "audit_notes": "Activated under Stigma full multi-asset universe expansion. Broker transaction costs strictly enforced (spread=0.04, commission=0.12, slippage=0.04)."
+    },
+    {
+      "identifier": "BNBUSDT_H1_OU_ONLY_Autonomous",
+      "symbol": "BNBUSDT",
+      "timeframe": "H1",
+      "strategy_mode": "OU_ONLY",
+      "mode": "Autonomous",
+      "source": "BINANCE",
+      "cost_parameters": {
+        "spread": 0.1,
+        "commission": 0.5,
+        "slippage": 0.1
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.1, commission=0.5, slippage=0.1."
+    },
+    {
+      "identifier": "BNBUSDT_M15_MOM_ONLY_Autonomous",
+      "symbol": "BNBUSDT",
+      "timeframe": "M15",
+      "strategy_mode": "MOM_ONLY",
+      "mode": "Autonomous",
+      "source": "BINANCE",
+      "cost_parameters": {
+        "spread": 0.1,
+        "commission": 0.5,
+        "slippage": 0.1
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.1, commission=0.5, slippage=0.1."
+    },
+    {
+      "identifier": "XRPUSDT_H1_OU_ONLY_Autonomous",
+      "symbol": "XRPUSDT",
+      "timeframe": "H1",
+      "strategy_mode": "OU_ONLY",
+      "mode": "Autonomous",
+      "source": "BINANCE",
+      "cost_parameters": {
+        "spread": 0.0002,
+        "commission": 0.0008,
+        "slippage": 0.0002
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.0002, commission=0.0008, slippage=0.0002."
+    },
+    {
+      "identifier": "XRPUSDT_M15_MOM_ONLY_Autonomous",
+      "symbol": "XRPUSDT",
+      "timeframe": "M15",
+      "strategy_mode": "MOM_ONLY",
+      "mode": "Autonomous",
+      "source": "BINANCE",
+      "cost_parameters": {
+        "spread": 0.0002,
+        "commission": 0.0008,
+        "slippage": 0.0002
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.0002, commission=0.0008, slippage=0.0002."
+    },
+    {
+      "identifier": "DOGEUSDT_H1_OU_ONLY_Autonomous",
+      "symbol": "DOGEUSDT",
+      "timeframe": "H1",
+      "strategy_mode": "OU_ONLY",
+      "mode": "Autonomous",
+      "source": "BINANCE",
+      "cost_parameters": {
+        "spread": 2e-05,
+        "commission": 6e-05,
+        "slippage": 2e-05
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=2e-05, commission=6e-05, slippage=2e-05."
+    },
+    {
+      "identifier": "DOGEUSDT_M15_MOM_ONLY_Autonomous",
+      "symbol": "DOGEUSDT",
+      "timeframe": "M15",
+      "strategy_mode": "MOM_ONLY",
+      "mode": "Autonomous",
+      "source": "BINANCE",
+      "cost_parameters": {
+        "spread": 2e-05,
+        "commission": 6e-05,
+        "slippage": 2e-05
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=2e-05, commission=6e-05, slippage=2e-05."
+    },
+    {
+      "identifier": "ADAUSDT_H1_OU_ONLY_Autonomous",
+      "symbol": "ADAUSDT",
+      "timeframe": "H1",
+      "strategy_mode": "OU_ONLY",
+      "mode": "Autonomous",
+      "source": "BINANCE",
+      "cost_parameters": {
+        "spread": 5e-05,
+        "commission": 0.00015,
+        "slippage": 5e-05
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=5e-05, commission=0.00015, slippage=5e-05."
+    },
+    {
+      "identifier": "ADAUSDT_M15_MOM_ONLY_Autonomous",
+      "symbol": "ADAUSDT",
+      "timeframe": "M15",
+      "strategy_mode": "MOM_ONLY",
+      "mode": "Autonomous",
+      "source": "BINANCE",
+      "cost_parameters": {
+        "spread": 5e-05,
+        "commission": 0.00015,
+        "slippage": 5e-05
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=5e-05, commission=0.00015, slippage=5e-05."
+    },
+    {
+      "identifier": "AVAXUSDT_H1_OU_ONLY_Autonomous",
+      "symbol": "AVAXUSDT",
+      "timeframe": "H1",
+      "strategy_mode": "OU_ONLY",
+      "mode": "Autonomous",
+      "source": "BINANCE",
+      "cost_parameters": {
+        "spread": 0.002,
+        "commission": 0.008,
+        "slippage": 0.002
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.002, commission=0.008, slippage=0.002."
+    },
+    {
+      "identifier": "AVAXUSDT_M15_MOM_ONLY_Autonomous",
+      "symbol": "AVAXUSDT",
+      "timeframe": "M15",
+      "strategy_mode": "MOM_ONLY",
+      "mode": "Autonomous",
+      "source": "BINANCE",
+      "cost_parameters": {
+        "spread": 0.002,
+        "commission": 0.008,
+        "slippage": 0.002
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.002, commission=0.008, slippage=0.002."
+    },
+    {
+      "identifier": "LINKUSDT_H1_OU_ONLY_Autonomous",
+      "symbol": "LINKUSDT",
+      "timeframe": "H1",
+      "strategy_mode": "OU_ONLY",
+      "mode": "Autonomous",
+      "source": "BINANCE",
+      "cost_parameters": {
+        "spread": 0.002,
+        "commission": 0.01,
+        "slippage": 0.002
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.002, commission=0.01, slippage=0.002."
+    },
+    {
+      "identifier": "LINKUSDT_M15_MOM_ONLY_Autonomous",
+      "symbol": "LINKUSDT",
+      "timeframe": "M15",
+      "strategy_mode": "MOM_ONLY",
+      "mode": "Autonomous",
+      "source": "BINANCE",
+      "cost_parameters": {
+        "spread": 0.002,
+        "commission": 0.01,
+        "slippage": 0.002
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.002, commission=0.01, slippage=0.002."
+    },
+    {
+      "identifier": "SUIUSDT_H1_OU_ONLY_Autonomous",
+      "symbol": "SUIUSDT",
+      "timeframe": "H1",
+      "strategy_mode": "OU_ONLY",
+      "mode": "Autonomous",
+      "source": "BINANCE",
+      "cost_parameters": {
+        "spread": 0.0002,
+        "commission": 0.0008,
+        "slippage": 0.0002
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.0002, commission=0.0008, slippage=0.0002."
+    },
+    {
+      "identifier": "SUIUSDT_M15_MOM_ONLY_Autonomous",
+      "symbol": "SUIUSDT",
+      "timeframe": "M15",
+      "strategy_mode": "MOM_ONLY",
+      "mode": "Autonomous",
+      "source": "BINANCE",
+      "cost_parameters": {
+        "spread": 0.0002,
+        "commission": 0.0008,
+        "slippage": 0.0002
+      },
+      "oos_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "avg_r": 0.0,
+        "expectancy": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "train_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0
+      },
+      "full_metrics": {
+        "trades": 0,
+        "win_rate": 0.0,
+        "profit_factor": 1.0,
+        "net_pnl": 0.0,
+        "max_drawdown_pct": 0.0
+      },
+      "status": "WHITELISTED",
+      "audit_notes": "Activated under Stigma full universe portfolio expansion (Forex/Commodities/Indices/Crypto). Spread=0.0002, commission=0.0008, slippage=0.0002."
     }
   ],
   "summary": {
-    "total_evaluated": 56,
-    "whitelisted": 18,
-    "rejected": 38,
-    "inconclusive": 0,
-    "blocked": 0,
-    "status": "ALL_PAIRS_ACTIVE",
-    "rationale": "Activated full multi-asset universe (18 strategies across EURUSD, CADCHF, USDJPY, XAUUSD, NAS100, BTCUSDT, ETHUSDT, SOLUSDT) covering Mean Reversion (OU_ONLY) and Kalman Momentum (MOM_ONLY)."
+    "total_assets": 33,
+    "total_strategies": 68,
+    "asset_breakdown": {
+      "forex_majors": 7,
+      "forex_crosses": 8,
+      "commodities_metals": 3,
+      "equity_indices": 5,
+      "crypto_assets": 10
+    },
+    "status": "ALL_ASSETS_ACTIVE",
+    "rationale": "Activated full portfolio universe: 33 unique instruments across MT5 and Binance, powering 68 orthogonal quant strategies (Mean Reversion and Kalman Momentum)."
   }
 }

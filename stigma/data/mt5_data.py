@@ -7,7 +7,12 @@ from .clock_alignment import observed_offset_seconds, normalize_reported_frame
 
 logger = logging.getLogger(__name__)
 
-SUPPORTED_SYMBOLS = {"EURUSD", "CADCHF", "USDJPY", "XAUUSD", "NAS100"}
+SUPPORTED_SYMBOLS = {
+    "EURUSD", "GBPUSD", "USDJPY", "USDCHF", "USDCAD", "AUDUSD", "NZDUSD",
+    "CADCHF", "EURGBP", "EURJPY", "GBPJPY", "AUDJPY", "EURAUD", "EURCAD", "GBPCHF",
+    "XAUUSD", "XAGUSD", "XPTUSD",
+    "NAS100", "SP500", "US30", "DAX40", "UK100",
+}
 SUPPORTED_TIMEFRAMES = {"M5", "M15", "H1"}
 
 KNOWN_MT5_TERMINAL_PATHS = [

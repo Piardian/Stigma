@@ -12,7 +12,10 @@ logger = logging.getLogger(__name__)
 
 BASE = "https://api.binance.com/api/v3/klines"
 INTERVALS = {"M5": "5m", "M15": "15m", "H1": "1h"}
-SUPPORTED_SYMBOLS = {"BTCUSDT", "ETHUSDT", "SOLUSDT"}
+SUPPORTED_SYMBOLS = {
+    "BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT",
+    "DOGEUSDT", "ADAUSDT", "AVAXUSDT", "LINKUSDT", "SUIUSDT",
+}
 
 def fetch_binance(
     symbol: str,
