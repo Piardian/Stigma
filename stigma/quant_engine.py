@@ -498,8 +498,8 @@ def evaluate_stigma_trigger(
             side = "LONG"
             stop = entry - risk
             eff_entry = entry + 0.5 * cost_price
-            tp1 = entry + 1.35 * risk
-            tp2 = entry + 2.6 * risk
+            tp1 = entry + 1.0 * risk
+            tp2 = entry + 2.5 * risk
 
             rr_tp2 = (tp2 - eff_entry) / risk
             if rr_tp2 < 1.6:
@@ -517,8 +517,8 @@ def evaluate_stigma_trigger(
             side = "SHORT"
             stop = entry + risk
             eff_entry = entry - 0.5 * cost_price
-            tp1 = entry - 1.35 * risk
-            tp2 = entry - 2.6 * risk
+            tp1 = entry - 1.0 * risk
+            tp2 = entry - 2.5 * risk
 
             rr_tp2 = (eff_entry - tp2) / risk
             if rr_tp2 < 1.6:
@@ -545,5 +545,6 @@ def evaluate_stigma_trigger(
         "risk": float(risk),
         "rr_tp1": float(rr1),
         "rr_tp2": float(rr2),
+        "tp_mode": "scale_out_runner" if regime == "KALMAN_MOMENTUM" else "scale_out",
     }
     return (sig_data, "SUCCESS") if return_reason else sig_data

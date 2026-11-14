@@ -16,7 +16,6 @@ SUPPORTED_SYMBOLS = {
 SUPPORTED_TIMEFRAMES = {"M5", "M15", "H1"}
 
 KNOWN_MT5_TERMINAL_PATHS = [
-    r"C:\Program Files\Five Percent Online MetaTrader 5\terminal64.exe",
     r"C:\Program Files\MetaTrader 5\terminal64.exe",
 ]
 
@@ -24,8 +23,12 @@ KNOWN_MT5_TERMINAL_PATHS = [
 def ensure_mt5_initialized(mt5) -> bool:
     """Initialize MT5 connection, ensuring an authorized account is present."""
     try:
+        term = mt5.terminal_info()
+        term_path = getattr(term, "path", "") or ""
         acc = mt5.account_info()
-        if acc is not None and getattr(acc, "login", 0) > 0:
+        if "five percent" in term_path.lower() or (acc and acc.login == 26735345):
+            mt5.shutdown()
+        elif acc is not None and getattr(acc, "login", 0) > 0:
             return True
     except Exception:
         pass

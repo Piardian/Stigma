@@ -743,8 +743,9 @@ def test_kalman_momentum_htf_trend_anchor():
     assert sig_long is not None
     assert reason_long == "SUCCESS"
     assert sig_long["risk"] == pytest.approx(1.6 * 0.5)
-    assert sig_long["tp1"] == pytest.approx(100.8 + 1.35 * (1.6 * 0.5))
-    assert sig_long["tp2"] == pytest.approx(100.8 + 2.6 * (1.6 * 0.5))
+    assert sig_long["tp1"] == pytest.approx(100.8 + 1.0 * (1.6 * 0.5))
+    assert sig_long["tp2"] == pytest.approx(100.8 + 2.5 * (1.6 * 0.5))
+    assert sig_long["tp_mode"] == "scale_out_runner"
 
     # 2. Bullish momentum setup but EMA is above price (bearish HTF) -> HTF_TREND_MISALIGNED
     sig_veto, reason_veto = evaluate_stigma_trigger(
@@ -1052,3 +1053,66 @@ def test_live_position_tracker_stop_loss_exit():
         assert closed["net_r"] == pytest.approx(-102.0 / 100.0)
         assert stats["tp_count"] == 0
         assert stats["sl_count"] == 1
+
+
+def test_live_position_tracker_runner_lifecycle():
+    """LivePositionTracker runs 3-stage Momentum model: 50% TP1, 25% TP2, 25% Runner trailed by Kalman."""
+    import tempfile
+    from pathlib import Path
+    import pytest
+    from stigma.execution_notifier import LivePerformanceTracker, LivePositionTracker
+
+    with tempfile.TemporaryDirectory() as td:
+        perf_file = Path(td) / "perf3.json"
+        pos_file = Path(td) / "pos3.json"
+        perf = LivePerformanceTracker(filepath=perf_file)
+        tracker = LivePositionTracker(filepath=pos_file, perf_tracker=perf)
+
+        signal = {
+            "symbol": "BTCUSDT",
+            "timeframe": "H1",
+            "strategy_mode": "MOM_ONLY",
+            "side": "LONG",
+            "entry": 80000.0,
+            "stop_loss": 79000.0,
+            "tp1": 81000.0,  # 1.0 R
+            "tp2": 82500.0,  # 2.5 R
+            "risk": 1000.0,
+            "max_hold_bars": 24,
+            "tp_mode": "scale_out_runner",
+            "bar_time": "2026-11-10 10:00:00",
+        }
+        tracker.open_position(signal, units=1.0, cost_price=10.0)
+        assert tracker.has_position("BTCUSDT", "MOM_ONLY") is True
+
+        # Bar 1: Hits TP1 at 81000 -> 50% scale out, stop moved to breakeven (80000)
+        candle1 = {"open": 80100.0, "high": 81200.0, "low": 80050.0, "close": 81100.0, "time": "2026-11-10 11:00:00"}
+        closed1, stats1 = tracker.update_candle("BTCUSDT", "MOM_ONLY", candle1, kalman_level=80500.0, atr=500.0)
+        assert closed1 is None
+        pos = tracker.get_position("BTCUSDT", "MOM_ONLY")
+        assert pos["tp1_hit"] is True
+        assert pos["tp1_exit_price"] == 81000.0
+        assert pos["stop_loss"] == 80000.0  # Trailed to breakeven!
+
+        # Bar 2: Hits TP2 at 82500 -> 25% scale out, runner (25%) continues!
+        candle2 = {"open": 81300.0, "high": 82700.0, "low": 81200.0, "close": 82600.0, "time": "2026-11-10 12:00:00"}
+        closed2, stats2 = tracker.update_candle("BTCUSDT", "MOM_ONLY", candle2, kalman_level=81500.0, atr=500.0)
+        assert closed2 is None  # Position STILL OPEN for the 25% runner!
+        pos = tracker.get_position("BTCUSDT", "MOM_ONLY")
+        assert pos["tp2_hit"] is True
+        assert pos["tp2_exit_price"] == 82500.0
+        assert pos["stop_loss"] == 80900.0  # Trailed to 80900 (Kalman 81500 - 1.2 * 500)
+
+        # Bar 3: Price pulls back and hits trailing stop at 80900
+        candle3 = {"open": 82500.0, "high": 82600.0, "low": 80800.0, "close": 80900.0, "time": "2026-11-10 13:00:00"}
+        closed3, stats3 = tracker.update_candle("BTCUSDT", "MOM_ONLY", candle3, kalman_level=82000.0, atr=500.0)
+        assert closed3 is not None
+        assert tracker.has_position("BTCUSDT", "MOM_ONLY") is False
+        assert closed3["exit_reason"] == "runner_trail_stop"
+        # Gross = 0.50 * 1000 (TP1) + 0.25 * 2500 (TP2) + 0.25 * (80900 - 80000) (Runner exit)
+        # = 500 + 625 + 225 = 1350.0
+        assert closed3["gross_pnl_unit"] == pytest.approx(1350.0)
+        assert closed3["net_pnl_unit"] == pytest.approx(1350.0 - 10.0)
+        assert closed3["net_r"] == pytest.approx((1350.0 - 10.0) / 1000.0)
+        assert stats3["tp_count"] == 1
+        assert stats3["sl_count"] == 0
