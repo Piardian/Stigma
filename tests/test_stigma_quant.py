@@ -959,6 +959,23 @@ def test_live_performance_tracker_counters():
         assert stats3["total_trades"] == 3
         assert stats3["win_rate"] == pytest.approx(33.3, abs=0.1)
 
+        # Test breakeven with minor spread loss (net_r < -0.05, e.g. -0.12 R)
+        be_trade_spread_loss = {
+            "symbol": "EURUSD",
+            "timeframe": "M15",
+            "side": "SHORT",
+            "entry": 1.1000,
+            "exit": 1.1000,
+            "exit_reason": "breakeven_stop",
+            "gross_r": 0.00,
+            "net_r": -0.12,
+            "net_pnl": -12.0,
+        }
+        stats4 = tracker.record_closed_trade(be_trade_spread_loss)
+        assert stats4["breakeven_count"] == 2
+        assert stats4["sl_count"] == 1  # must NOT be counted as an SL!
+        assert stats4["total_trades"] == 4
+
 def test_live_position_tracker_tp_scale_out_lifecycle():
     """LivePositionTracker scales out at TP1, trails SL to breakeven, and closes at TP2."""
     import tempfile

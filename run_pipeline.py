@@ -189,8 +189,12 @@ def scan_whitelisted_strategies(
                     if is_new:
                         build_order_intent(payload)
                         signals.append(payload)
+                        target_risk_usd = float(st.get("risk_budget", os.environ.get("TARGET_RISK_USD", 100.0)))
+                        max_units = float(st.get("max_position_size", 1.0))
+                        risk_dist = float(payload.get("risk", abs(float(payload["entry"]) - float(payload["stop_loss"]))))
+                        calc_units = float(min(target_risk_usd / risk_dist, max_units)) if risk_dist > 1e-12 else 1.0
                         if position_tracker:
-                            position_tracker.queue_position(payload, cost_price=total_cost)
+                            position_tracker.queue_position(payload, units=calc_units, cost_price=total_cost)
                         if send_alerts:
                             send_telegram_alert(payload)
             if position_tracker:

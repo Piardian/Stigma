@@ -60,11 +60,7 @@ def advance_position(pos, candle, *, kalman_level=0.0, atr=0.0, should_weekend_c
     is_runner_mode = (mode == 'scale_out_runner')
 
     if momentum and not old_stop_hit:
-        if not pos['tp1_hit']:
-            if (h>=entry+0.9*pos['initial_risk'] if long else l<=entry-0.9*pos['initial_risk']):
-                pos['breakeven_triggered']=True
-                pos['stop_loss']=max(stop,entry) if long else min(stop,entry)
-        elif atr>0:
+        if pos['tp1_hit'] and atr>0:
             trail=kalman_level-1.2*atr if long else kalman_level+1.2*atr
             pos['stop_loss']=max(stop,trail) if long else min(stop,trail)
     stop=pos['stop_loss']; tp1=pos['tp1']; tp2=pos['tp2']

@@ -253,6 +253,8 @@ def format_trade_close_message(trade: dict[str, Any], stats: dict[str, Any]) -> 
         "stop": "🛑 STOP LOSS ÇALIŞTI",
         "gap_stop": "🛑 GAP İLE STOP LOSS ÇALIŞTI",
         "trailing_stop": "📈 KALMAN İZ SÜREN STOP (Trailing Stop)",
+        "runner_trail_stop": "🏃‍♂️ RUNNER İZ SÜREN STOP — Trend Zirvesinde Kâr Realize Edildi",
+        "runner_time_stop": "⏱️ RUNNER ZAMAN STOPU — Maksimum Trend Süresi Doldu",
         "time_stop": "⏱️ DİNAMİK ZAMAN STOPU — Maksimum Bar Vadesi Doldu",
         "weekend_close": "🛡️ HAFTA SONU RİSK KORUMASI — Cuma Seans Sonu",
     }
@@ -429,12 +431,14 @@ class LivePerformanceTracker:
         reason = str(trade.get("exit_reason", "")).lower()
 
         # Counter classification:
-        # If net_r > +0.05 or explicit TP2 hit -> TP
-        # If net_r < -0.05 or explicit SL hit -> SL
-        # Otherwise -> Breakeven
-        if "tp2" in reason or net_r > 0.05:
+        # 1. Take Profit: Explicit TP2, runner profitable exit, or net_r > +0.05
+        # 2. Breakeven: Explicit breakeven stop or gross outcome within +/- 0.05 R
+        # 3. Stop Loss: Explicit SL hit, gap stop, or unhedged loss (net_r < -0.05)
+        if "tp2" in reason or "runner" in reason or net_r > 0.05:
             self.stats["tp_count"] += 1
-        elif ("stop" in reason and "time_stop" not in reason and "breakeven" not in reason and "trailing_stop" not in reason) or net_r < -0.05:
+        elif "breakeven" in reason or abs(gross_r) <= 0.05:
+            self.stats["breakeven_count"] += 1
+        elif ("stop" in reason and "time_stop" not in reason and "trailing" not in reason) or net_r < -0.05:
             self.stats["sl_count"] += 1
         else:
             self.stats["breakeven_count"] += 1
