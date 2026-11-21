@@ -89,7 +89,7 @@ def test_scanner_paper_and_backtest_end_to_end_parity(tmp_path, monkeypatch, sid
         'gap_tp2': [[100.,100.5,99.5,100.], [103.,103.5,102.5,103.]],
         'time_stop': [[100.,100.5,99.5,100.]] * 6,
         'time_stop_24': [[100.,100.5,99.5,100.]] * 24,
-        'tp1_time_stop': [[100.,101.5,99.5,101.]] + [[100.5,100.75,100.25,100.5]] * 5,
+        'tp1_time_stop': [[100.,101.5,99.5,101.]] + [[100.5,100.75,100.25,100.5]] * 11,
     }[case]
     for k, row in enumerate(rows):
         df.iloc[150+k] = row
@@ -1133,3 +1133,70 @@ def test_live_position_tracker_runner_lifecycle():
         assert closed3["net_r"] == pytest.approx((1350.0 - 10.0) / 1000.0)
         assert stats3["tp_count"] == 1
         assert stats3["sl_count"] == 0
+
+
+def test_option_a_time_stop_extension_on_floating_profit():
+    """Extend time stop 2x when floating profit >= +0.50 R; still exit stale trades at base max_hold_bars."""
+    from stigma.position_engine import fill_next_open, advance_position
+
+    sig = {
+        "side": "LONG", "entry": 100.0, "stop_loss": 99.0,
+        "tp1": 101.0, "tp2": 102.0, "max_hold_bars": 6,
+    }
+    pos = fill_next_open(sig, {"open": 100.0, "time": "2026-11-18 10:00:00"})
+
+    # Bars 1..6: Price climbs to +0.80 R (near TP1, >= +0.50 R) -> must NOT time_stop at bar 6
+    for i in range(6):
+        c = {"open": 100.6, "high": 100.9, "low": 100.5, "close": 100.8, "time": f"2026-11-18 1{i}:15:00"}
+        res = advance_position(pos, c)
+        assert res is None
+    assert pos["bars"] == 6
+
+    # Bar 7: Price hits TP1 -> TP1 banked, stops extended to 12 bars
+    res7 = advance_position(pos, {"open": 100.8, "high": 101.1, "low": 100.7, "close": 101.0, "time": "2026-11-18 16:15:00"})
+    assert res7 is None
+    assert pos["tp1_hit"] is True
+
+    # Bar 8: Hits TP2!
+    res8 = advance_position(pos, {"open": 101.1, "high": 102.1, "low": 101.0, "close": 102.0, "time": "2026-11-18 17:15:00"})
+    assert res8 is not None
+    assert res8["exit_reason"] == "tp2"
+
+    # Stale trade (< +0.50 R) must still close at base max_hold_bars (6)
+    pos_stale = fill_next_open(sig, {"open": 100.0, "time": "2026-11-18 10:00:00"})
+    for i in range(5):
+        assert advance_position(pos_stale, {"open": 100.0, "high": 100.3, "low": 99.8, "close": 100.1, "time": f"2026-11-18 1{i}:15:00"}) is None
+    res_stale = advance_position(pos_stale, {"open": 100.0, "high": 100.3, "low": 99.8, "close": 100.1, "time": "2026-11-18 15:15:00"})
+    assert res_stale is not None
+    assert res_stale["exit_reason"] == "time_stop"
+    assert res_stale["bars"] == 6
+
+
+def test_option_a_weekend_close_only_unprotected():
+    """Friday close forces exit for unhedged trades, but lets TP1-protected trades hold."""
+    from stigma.position_engine import fill_next_open, advance_position
+
+    sig = {
+        "side": "LONG", "entry": 100.0, "stop_loss": 99.0,
+        "tp1": 101.0, "tp2": 102.0, "max_hold_bars": 24,
+    }
+    # 1. Unprotected trade -> closes on weekend_close
+    pos_unprot = fill_next_open(sig, {"open": 100.0, "time": "2026-11-20 20:00:00"})
+    res_unprot = advance_position(
+        pos_unprot,
+        {"open": 100.2, "high": 100.4, "low": 100.1, "close": 100.3, "time": "2026-11-20 21:30:00"},
+        should_weekend_close=True,
+    )
+    assert res_unprot is not None
+    assert res_unprot["exit_reason"] == "weekend_close"
+
+    # 2. TP1-protected trade -> stays open on should_weekend_close=True
+    pos_prot = fill_next_open(sig, {"open": 100.0, "time": "2026-11-20 20:00:00"})
+    assert advance_position(pos_prot, {"open": 100.2, "high": 101.2, "low": 100.1, "close": 101.0, "time": "2026-11-20 20:15:00"}) is None
+    assert pos_prot["tp1_hit"] is True
+    res_prot = advance_position(
+        pos_prot,
+        {"open": 101.0, "high": 101.2, "low": 100.8, "close": 101.1, "time": "2026-11-20 21:30:00"},
+        should_weekend_close=True,
+    )
+    assert res_prot is None

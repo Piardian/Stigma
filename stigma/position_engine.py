@@ -64,8 +64,9 @@ def advance_position(pos, candle, *, kalman_level=0.0, atr=0.0, should_weekend_c
             trail=kalman_level-1.2*atr if long else kalman_level+1.2*atr
             pos['stop_loss']=max(stop,trail) if long else min(stop,trail)
     stop=pos['stop_loss']; tp1=pos['tp1']; tp2=pos['tp2']
-    if should_weekend_close: return finish_position(pos,o,'weekend_close',time)
     protected=pos['tp1_hit'] or pos.get('breakeven_triggered',False)
+    if should_weekend_close and not protected:
+        return finish_position(pos,o,'weekend_close',time)
     if (o<=stop if long else o>=stop):
         return finish_position(pos,o,'breakeven_gap_stop' if protected else 'gap_stop',time)
     if (l<=stop if long else h>=stop):
@@ -98,8 +99,14 @@ def advance_position(pos, candle, *, kalman_level=0.0, atr=0.0, should_weekend_c
         if (o>=tp2 if long else o<=tp2): return finish_position(pos,o,'gap_tp2',time)
         if (h>=tp2 if long else l<=tp2): return finish_position(pos,tp2,'tp2',time)
 
-    # Time stop check (runner gets extended hold room, e.g. 2x max_hold_bars)
-    max_bars = int(pos.get('max_hold_bars', 24)) * 2 if pos.get('tp2_hit') else int(pos.get('max_hold_bars', 24))
+    # Time stop check: extend hold room (2x max_hold_bars) when TP1/TP2 is hit
+    # or floating profit is at least +0.50 R so near-target winners can finish.
+    base_max_bars = int(pos.get('max_hold_bars', 24))
+    direction = 1 if long else -1
+    risk = max(float(pos.get('initial_risk', 1.0)), 1e-12)
+    floating_r = ((c - entry) * direction) / risk
+    extend_hold = bool(pos.get('tp2_hit') or pos.get('tp1_hit') or floating_r >= 0.50)
+    max_bars = base_max_bars * 2 if extend_hold else base_max_bars
     if pos['bars']>=max_bars:
         return finish_position(pos,c,'runner_time_stop' if pos.get('tp2_hit') else 'time_stop',time)
     return None
