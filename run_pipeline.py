@@ -102,6 +102,8 @@ def scan_whitelisted_strategies(
         logger.error('Whitelist file not found: %s', path)
         return [], {}
     strategies = json.loads(path.read_text(encoding='utf-8')).get('whitelisted_strategies', [])
+    # H1 Ağırlığı: H1 zaman dilimindeki kurumsal stratejilere öncelik ver
+    strategies.sort(key=lambda s: 0 if str(s.get('timeframe', '')).upper() == 'H1' else 1)
     cache = {}; last_times = {}; signals = []
     from stigma.benchmark_recorder import BenchmarkRecorder
     benchmark_recorder = BenchmarkRecorder() if "PYTEST_CURRENT_TEST" not in os.environ else None

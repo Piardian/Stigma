@@ -333,10 +333,17 @@ def estimate_ou_half_life(
         "valid": valid,
     }
 
-def dynamic_time_stop(half_life: float) -> int:
-    """Dynamic bar time-stop: int(clip(2.0 * half_life, 6, 24))."""
+def dynamic_time_stop(half_life: float, timeframe: str = "H1") -> int:
+    """Dynamic bar time-stop.
+    
+    H1 ağırlığına optimize edilmiştir:
+    - H1 periyodunda klasik 2.0 * half_life (6-24 bar) işletilir.
+    - M15 periyodunda time-stop komisyon erozyonunu önlemek için pencere 16-48 bara genişletilir.
+    """
     if not np.isfinite(half_life) or half_life <= 0:
-        return 6
+        return 16 if str(timeframe).upper() == "M15" else 6
+    if str(timeframe).upper() == "M15":
+        return int(np.clip(3.0 * half_life, 16, 48))
     return int(np.clip(2.0 * half_life, 6, 24))
 
 def evaluate_stigma_trigger(
@@ -361,6 +368,7 @@ def evaluate_stigma_trigger(
     sigma_yz_median: float = float("nan"),
     strategy_mode: str = "BOTH",
     return_reason: bool = False,
+    timeframe: str = "H1",
 ) -> dict[str, Any] | tuple[dict[str, Any] | None, str]:
     """Evaluate causal trigger conditions with Net R:R Gate and Cost-to-SL protection."""
     def fail(reason: str):
@@ -417,7 +425,7 @@ def evaluate_stigma_trigger(
         if cost_price > 0 and risk < 3.5 * cost_price:
             return fail("HIGH_COST_TO_SL")
 
-        hold = dynamic_time_stop(half_life)
+        hold = dynamic_time_stop(half_life, timeframe=timeframe)
 
         # Candle geometry calculations:
         bar_rng = (h[-1] - l[-1]) if (h is not None and l is not None and len(h) == n) else 0.0
