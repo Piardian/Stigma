@@ -1200,3 +1200,51 @@ def test_option_a_weekend_close_only_unprotected():
         should_weekend_close=True,
     )
     assert res_prot is None
+
+
+def test_same_currency_exposure_limit():
+    """Limit simultaneous unprotected positions sharing the same directional currency exposure."""
+    import tempfile
+    from pathlib import Path
+    from stigma.execution_notifier import LivePerformanceTracker, LivePositionTracker, extract_currency_exposures
+
+    assert extract_currency_exposures("EURUSD", "SHORT") == [("EUR", -1), ("USD", 1)]
+    assert extract_currency_exposures("USDJPY", "LONG") == [("USD", 1), ("JPY", -1)]
+    assert extract_currency_exposures("ETHUSDT", "LONG") == [("ETH", 1), ("USDT", -1)]
+
+    with tempfile.TemporaryDirectory() as td:
+        perf = LivePerformanceTracker(filepath=Path(td) / "perf.json")
+        tracker = LivePositionTracker(filepath=Path(td) / "pos.json", perf_tracker=perf)
+
+        def make_sig(sym, side, mode="MOM_ONLY"):
+            return {
+                "symbol": sym, "timeframe": "M15", "strategy_mode": mode, "side": side,
+                "entry": 1.10, "stop_loss": 1.11 if side == "SHORT" else 1.09,
+                "tp1": 1.09 if side == "SHORT" else 1.11, "tp2": 1.08 if side == "SHORT" else 1.12,
+                "risk": 0.01, "max_hold_bars": 24, "bar_time": "2026-11-25 08:30:00+00:00",
+            }
+
+        # 1st & 2nd USD-LONG bets (EURUSD SHORT & GBPUSD SHORT) -> allowed (limit=2)
+        assert tracker.check_currency_limit("EURUSD", "SHORT", max_per_currency=2) == (True, None)
+        tracker.queue_position(make_sig("EURUSD", "SHORT"))
+        assert tracker.check_currency_limit("GBPUSD", "SHORT", max_per_currency=2) == (True, None)
+        tracker.open_position(make_sig("GBPUSD", "SHORT"))
+
+        # 3rd USD-LONG bet (AUDUSD SHORT or USDJPY LONG) -> BLOCKED!
+        ok_aud, reason_aud = tracker.check_currency_limit("AUDUSD", "SHORT", max_per_currency=2)
+        assert ok_aud is False and "USD:LONG=2/2" in reason_aud
+        ok_jpy, reason_jpy = tracker.check_currency_limit("USDJPY", "LONG", max_per_currency=2)
+        assert ok_jpy is False and "USD:LONG=2/2" in reason_jpy
+
+        # Opposite USD direction (USDCAD SHORT -> USD:SHORT) -> ALLOWED!
+        assert tracker.check_currency_limit("USDCAD", "SHORT", max_per_currency=2) == (True, None)
+
+        # Once GBPUSD SHORT hits TP1 (protected at breakeven), its USD:LONG risk slot frees up!
+        tracker.active_positions["GBPUSD:MOM_ONLY"]["tp1_hit"] = True
+        assert tracker.check_currency_limit("AUDUSD", "SHORT", max_per_currency=2) == (True, None)
+
+        # Crypto USDT directional cap: 2 LONG altcoins open -> 3rd LONG blocked
+        tracker.queue_position(make_sig("ETHUSDT", "LONG"))
+        tracker.queue_position(make_sig("ADAUSDT", "LONG"))
+        ok_sui, reason_sui = tracker.check_currency_limit("SUIUSDT", "LONG", max_per_currency=2)
+        assert ok_sui is False and "USDT:SHORT=2/2" in reason_sui

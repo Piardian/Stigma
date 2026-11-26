@@ -189,6 +189,13 @@ def scan_whitelisted_strategies(
                         'z_score':d['z_score'], 'regime':d['regime']['label']}
                     is_new = deduplicator is None or deduplicator.should_emit(sym, mode, str(t))
                     if is_new:
+                        if position_tracker:
+                            allowed, limit_reason = position_tracker.check_currency_limit(sym, payload['side'])
+                            if not allowed:
+                                logger.info('CURRENCY_LIMIT_VETO symbol=%s mode=%s bar=%s reason=%s',
+                                            sym, mode, t, limit_reason)
+                                position_tracker.mark_evaluated(sym, mode, t)
+                                continue
                         build_order_intent(payload)
                         signals.append(payload)
                         target_risk_usd = float(st.get("risk_budget", os.environ.get("TARGET_RISK_USD", 100.0)))

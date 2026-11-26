@@ -495,6 +495,20 @@ class LivePerformanceTracker:
         self.save()
 
 
+ISO_CURRENCIES = {"EUR", "GBP", "USD", "JPY", "CHF", "CAD", "AUD", "NZD", "XAU", "XAG", "XPT"}
+
+
+def extract_currency_exposures(symbol: str, side: str) -> list[tuple[str, int]]:
+    """Return directional currency legs as (currency, sign) where +1 is long and -1 is short."""
+    sym = str(symbol).upper().strip()
+    sign = 1 if str(side).upper() == "LONG" else -1
+    if len(sym) == 6 and sym[:3] in ISO_CURRENCIES and sym[3:] in ISO_CURRENCIES:
+        return [(sym[:3], sign), (sym[3:], -sign)]
+    if sym.endswith("USDT") and len(sym) > 4:
+        return [(sym[:-4], sign), ("USDT", -sign)]
+    return [(sym, sign)]
+
+
 class LivePositionTracker:
     """Tracks active open positions and evaluates them bar-by-bar against scale-out, trailing stop, and TP/SL."""
 
@@ -558,6 +572,33 @@ class LivePositionTracker:
                 temporary.replace(path)
         except Exception as exc:
             logger.error("Failed to save active positions to %s: %s", self.filepath, exc)
+
+    def check_currency_limit(
+        self,
+        symbol: str,
+        side: str,
+        max_per_currency: int | None = None,
+    ) -> tuple[bool, str | None]:
+        """Enforce directional same-currency exposure cap across open/pending unprotected trades."""
+        limit = int(os.environ.get("MAX_SAME_CURRENCY_EXPOSURE", 2)) if max_per_currency is None else int(max_per_currency)
+        if limit <= 0:
+            return True, None
+        counts: dict[tuple[str, int], int] = {}
+        for pos in self.active_positions.values():
+            if pos.get("tp1_hit") or pos.get("breakeven_triggered"):
+                continue
+            p_sym = pos.get("symbol", "")
+            p_side = pos.get("side", "")
+            if not p_sym or not p_side:
+                continue
+            for leg in extract_currency_exposures(p_sym, p_side):
+                counts[leg] = counts.get(leg, 0) + 1
+        for cur, leg_sign in extract_currency_exposures(symbol, side):
+            used = counts.get((cur, leg_sign), 0)
+            if used >= limit:
+                dir_label = "LONG" if leg_sign > 0 else "SHORT"
+                return False, f"CURRENCY_EXPOSURE_LIMIT({cur}:{dir_label}={used}/{limit})"
+        return True, None
 
     def has_position(self, symbol: str, strategy_mode: str) -> bool:
         return self._make_key(symbol, strategy_mode) in self.active_positions
