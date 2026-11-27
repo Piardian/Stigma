@@ -190,6 +190,12 @@ def scan_whitelisted_strategies(
                     is_new = deduplicator is None or deduplicator.should_emit(sym, mode, str(t))
                     if is_new:
                         if position_tracker:
+                            cd_ok, cd_reason = position_tracker.check_sl_cooldown(sym, mode, t)
+                            if not cd_ok:
+                                logger.info('SL_COOLDOWN_VETO symbol=%s mode=%s bar=%s reason=%s',
+                                            sym, mode, t, cd_reason)
+                                position_tracker.mark_evaluated(sym, mode, t)
+                                continue
                             allowed, limit_reason = position_tracker.check_currency_limit(sym, payload['side'])
                             if not allowed:
                                 logger.info('CURRENCY_LIMIT_VETO symbol=%s mode=%s bar=%s reason=%s',

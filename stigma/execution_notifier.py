@@ -519,8 +519,10 @@ class LivePositionTracker:
     ) -> None:
         self.filepath = Path(filepath) if filepath else LIVE_POSITIONS_PATH
         self.pending_path = self.filepath.with_suffix('.pending.json')
+        self.cooldown_path = self.filepath.with_suffix('.cooldowns.json')
         self.perf_tracker = perf_tracker or LivePerformanceTracker()
         self.active_positions: dict[str, dict[str, Any]] = {}
+        self.cooldowns: dict[str, str] = {}
         self.load()
         self.cursor_path = self.filepath.with_suffix('.cursors.json')
         self.cursors = json.loads(self.cursor_path.read_text(encoding='utf-8')) if self.cursor_path.exists() else {}
@@ -560,18 +562,54 @@ class LivePositionTracker:
             pending = json.loads(self.pending_path.read_text(encoding='utf-8'))
             for key, pos in pending.items():
                 self.active_positions.setdefault(key, pos)
+        if self.cooldown_path.exists():
+            try:
+                self.cooldowns = json.loads(self.cooldown_path.read_text(encoding='utf-8'))
+            except Exception as exc:
+                logger.warning("Failed to load SL cooldowns from %s: %s", self.cooldown_path, exc)
 
     def save(self) -> None:
         try:
             self.filepath.parent.mkdir(parents=True, exist_ok=True)
             opened = {k:p for k,p in self.active_positions.items() if p.get('status','OPEN') == 'OPEN'}
             pending = {k:p for k,p in self.active_positions.items() if p.get('status') == 'PENDING_NEXT_OPEN'}
-            for path, data in [(self.filepath, opened), (self.pending_path, pending)]:
+            for path, data in [(self.filepath, opened), (self.pending_path, pending), (self.cooldown_path, self.cooldowns)]:
                 temporary = path.with_suffix(path.suffix + '.tmp')
                 temporary.write_text(json.dumps(data, indent=2), encoding='utf-8')
                 temporary.replace(path)
         except Exception as exc:
             logger.error("Failed to save active positions to %s: %s", self.filepath, exc)
+
+    def _parse_utc(self, ts: Any):
+        from datetime import datetime, timezone
+        dt = datetime.fromisoformat(str(ts))
+        return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt.astimezone(timezone.utc)
+
+    def check_sl_cooldown(
+        self,
+        symbol: str,
+        strategy_mode: str,
+        bar_time: Any,
+        cooldown_bars: int | None = None,
+    ) -> tuple[bool, str | None]:
+        """Block re-entry for cooldown_bars on the same (symbol, strategy_mode) after a full SL."""
+        bars = int(os.environ.get("SL_COOLDOWN_BARS", 4)) if cooldown_bars is None else int(cooldown_bars)
+        if bars <= 0:
+            return True, None
+        key = self._make_key(symbol, strategy_mode)
+        until_str = self.cooldowns.get(key)
+        if not until_str:
+            return True, None
+        try:
+            bar_dt = self._parse_utc(bar_time)
+            until_dt = self._parse_utc(until_str)
+        except Exception:
+            return True, None
+        if bar_dt <= until_dt:
+            return False, f"SL_COOLDOWN_ACTIVE(until={until_str})"
+        del self.cooldowns[key]
+        self.save()
+        return True, None
 
     def check_currency_limit(
         self,
@@ -678,6 +716,16 @@ class LivePositionTracker:
             self.save()
             return None, None
         stats = self.perf_tracker.record_closed_trade(closed)
+        if closed.get("exit_reason") in ("stop", "gap_stop"):
+            cooldown_bars = int(os.environ.get("SL_COOLDOWN_BARS", 4))
+            if cooldown_bars > 0:
+                from datetime import timedelta
+                tf_min = {"M5": 5, "M15": 15, "H1": 60}.get(str(closed.get("timeframe", "M15")).upper(), 15)
+                try:
+                    until_dt = self._parse_utc(closed["exit_time"]) + timedelta(minutes=tf_min * cooldown_bars)
+                    self.cooldowns[key] = until_dt.isoformat()
+                except Exception as exc:
+                    logger.warning("Could not set SL cooldown for %s: %s", key, exc)
         del self.active_positions[key]
         self.save()
         return closed, stats

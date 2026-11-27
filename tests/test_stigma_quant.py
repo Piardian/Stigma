@@ -1248,3 +1248,57 @@ def test_same_currency_exposure_limit():
         tracker.queue_position(make_sig("ADAUSDT", "LONG"))
         ok_sui, reason_sui = tracker.check_currency_limit("SUIUSDT", "LONG", max_per_currency=2)
         assert ok_sui is False and "USDT:SHORT=2/2" in reason_sui
+
+
+def test_sl_cooldown_persistence_and_backtest_parity(tmp_path):
+    """SL triggers a 4-bar persisted cooldown per (symbol, strategy_mode), matching backtest."""
+    from stigma.execution_notifier import LivePerformanceTracker, LivePositionTracker
+    from stigma.backtest_engine import backtest
+
+    perf = LivePerformanceTracker(filepath=tmp_path / "perf.json")
+    pos_file = tmp_path / "pos.json"
+    tracker = LivePositionTracker(filepath=pos_file, perf_tracker=perf)
+
+    sig = {
+        "symbol": "EURUSD", "timeframe": "M15", "strategy_mode": "MOM_ONLY", "side": "SHORT",
+        "entry": 1.1000, "stop_loss": 1.1020, "tp1": 1.0980, "tp2": 1.0950,
+        "risk": 0.0020, "max_hold_bars": 24, "bar_time": "2026-11-25 08:00:00+00:00",
+    }
+    tracker.open_position(sig, units=1.0, cost_price=0.0001)
+    # Bar at 08:30 hits full SL -> activates 4-bar M15 cooldown until 09:30+00:00
+    closed, _ = tracker.update_candle(
+        "EURUSD", "MOM_ONLY",
+        {"open": 1.1005, "high": 1.1025, "low": 1.1000, "close": 1.1022, "time": "2026-11-25 08:30:00+00:00"},
+    )
+    assert closed is not None and closed["exit_reason"] == "stop"
+
+    # Reload tracker from disk to verify persistence across restarts
+    reloaded = LivePositionTracker(filepath=pos_file, perf_tracker=perf)
+    # Bars 1..4 (08:45, 09:00, 09:15, 09:30) must be blocked
+    for ts in ("2026-11-25 08:45:00+00:00", "2026-11-25 09:00:00+00:00", "2026-11-25 09:15:00+00:00", "2026-11-25 09:30:00+00:00"):
+        ok, reason = reloaded.check_sl_cooldown("EURUSD", "MOM_ONLY", ts)
+        assert ok is False and "SL_COOLDOWN_ACTIVE" in reason
+    # Different strategy mode (OU_ONLY) on same symbol is NOT blocked
+    assert reloaded.check_sl_cooldown("EURUSD", "OU_ONLY", "2026-11-25 08:45:00+00:00") == (True, None)
+    # Bar 5 (09:45) unlocks cooldown cleanly
+    assert reloaded.check_sl_cooldown("EURUSD", "MOM_ONLY", "2026-11-25 09:45:00+00:00") == (True, None)
+
+    # Backtest cooldown parity: forced signal at every bar -> after bar 150 SL at 151, next entry waits until bar 156
+    df = _parity_fixture(165)
+    # Force SL on bar 151 (after signal at bar 150) and bar 157 (after signal at 156)
+    df.iloc[151] = [100.0, 100.5, 98.5, 100.0]  # SL hit at bar 151 (07:00)
+    def multi_forced(history, **kwargs):
+        sig_out = dict(side="LONG", entry=100., stop_loss=99., tp1=101., tp2=102.,
+                       risk=1., max_hold_bars=24, regime="OU_MEAN_REVERSION",
+                       hurst=.4, variance_ratio=.8, half_life=5.0)
+        return dict(signal=sig_out, reason="SUCCESS",
+                    regime=dict(label="OU_MEAN_REVERSION", hurst=.4, variance_ratio=.8),
+                    half_life=5.0, kalman_level=100., atr=1., z_score=-2.3)
+
+    res_cd = backtest(df, session_type="all", strategy_mode="OU_ONLY", timeframe_minutes=60, sl_cooldown_bars=4, decision_provider=lambda i: multi_forced(df.iloc[:i+1]))
+    trades_cd = res_cd["trades_frame"]
+    # Bar 151 (07:00) SL -> bars 152 (08:00), 153 (09:00), 154 (10:00), 155 (11:00) blocked;
+    # Bar 156 (12:00) signal opens at bar 157 (13:00)!
+    assert len(trades_cd) == 2
+    assert trades_cd.iloc[0]["exit_time"] == str(df.index[151])
+    assert trades_cd.iloc[1]["entry_time"] == str(df.index[157])

@@ -123,6 +123,7 @@ def backtest(
     session_type: str = "auto",
     adaptive_kalman: bool = True,
     strategy_mode: str = "BOTH",
+    sl_cooldown_bars: int = 4,
     decision_provider=None,
 ) -> dict[str, Any]:
     """Same bounded decisions and OHLC position transitions as the paper scanner.
@@ -137,6 +138,7 @@ def backtest(
     n = len(f)
     trades = []
     position = None
+    cooldown_until_ts = None
     eff_session = session_type
     if session_type == "auto":
         eff_session = "binance" if (f.index.dayofweek >= 5).any() else "mt5"
@@ -163,6 +165,8 @@ def backtest(
                                       should_weekend_close=weekend, tp_mode=tp_mode)
             if closed is not None:
                 trades.append(closed)
+                if sl_cooldown_bars > 0 and closed.get("exit_reason") in ("stop", "gap_stop"):
+                    cooldown_until_ts = times[i] + pd.Timedelta(minutes=timeframe_minutes * sl_cooldown_bars)
                 position = None
             continue
         if i == n - 1:
@@ -186,6 +190,8 @@ def backtest(
         if reason == 'HIGH_COST_TO_SL': funnel['rejected_high_cost_to_sl'] += 1
         if reason == 'LOW_RR': funnel['rejected_low_rr'] += 1
         sig = decision['signal']
+        if sig is not None and cooldown_until_ts is not None and times[i] <= cooldown_until_ts:
+            sig = None
         if sig is not None:
             fill = {'open': float(f.open.iloc[i+1]), 'time': str(times[i+1])}
             position = fill_next_open(sig, fill, cost_price=total_cost)
