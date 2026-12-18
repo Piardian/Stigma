@@ -1,0 +1,4 @@
+mechanism,strategy_mode_tag,entry_logic_summary,exit_logic_summary,trades_observed,sample_status
+OU_MEAN_REVERSION,OU_ONLY,Hurst/VR OU regime + valid half-life + z-score extreme + midpoint reclaim (FX),TP1 (+1.35R) / TP2 / Kalman trail / time_stop,7,INSUFFICIENT_SAMPLE
+KALMAN_MOMENTUM,MOM_ONLY,Hurst/VR Momentum regime + EMA200 trend anchor + Kalman velocity,TP1 (+1.35R) / Kalman trail / time_stop,12,INSUFFICIENT_SAMPLE
+UNKNOWN_SCHEMA_V1,UNKNOWN,Legacy schema_version=1 records without strategy_mode field,Mixed (stop/time_stop/tp2/breakeven_stop),157,UNATTRIBUTABLE_MECHANISM

@@ -28,6 +28,7 @@ def calculate_hurst_vr(
     window: int = 100,
     lags: tuple[int, ...] = (2, 4, 8, 16),
     vr_lag: int = 2,
+    multi_lag_vr: bool = False,
 ) -> Regime:
     """Estimate Hurst exponent from lagged-difference variance scaling and Lo-MacKinlay VR.
 
@@ -83,9 +84,17 @@ def calculate_hurst_vr(
     if gamma0 <= 1e-14 or not np.isfinite(gamma0):
         return Regime(hurst, float("nan"), "INSUFFICIENT_DATA")
 
-    autocovs = [np.dot(centered[k:], centered[:-k]) / len(r) for k in range(1, q)]
-    vr = 1.0 + 2.0 * sum((1.0 - k / q) * (autocovs[k - 1] / gamma0) for k in range(1, q))
-    vr = float(vr)
+    if multi_lag_vr:
+        vrs = []
+        for q_lag in (2, 4, 8):
+            if len(r) > q_lag + 2:
+                covs = [np.dot(centered[k:], centered[:-k]) / len(r) for k in range(1, q_lag)]
+                vrs.append(1.0 + 2.0 * sum((1.0 - k / q_lag) * (covs[k - 1] / gamma0) for k in range(1, q_lag)))
+        vr = float(np.mean(vrs)) if vrs else float("nan")
+    else:
+        autocovs = [np.dot(centered[k:], centered[:-k]) / len(r) for k in range(1, q)]
+        vr = 1.0 + 2.0 * sum((1.0 - k / q) * (autocovs[k - 1] / gamma0) for k in range(1, q))
+        vr = float(vr)
 
     if not (np.isfinite(hurst) and np.isfinite(vr)):
         label = "INSUFFICIENT_DATA"

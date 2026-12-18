@@ -1,0 +1,10 @@
+{
+  "pid": 13572,
+  "hypothesis_id": "HYP-STIGMA-OU-H1-001",
+  "last_cycle_utc": "2026-12-11T04:17:48.840192+00:00",
+  "bars_evaluated": 0,
+  "trades_closed_this_cycle": 0,
+  "errors": 0,
+  "live_orders_enabled": false,
+  "status": "EVALUATOR_ACTIVE"
+}

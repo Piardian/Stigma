@@ -1,0 +1,11 @@
+metric,reported_value,recomputed_value,difference,notes
+total_trades,176,176,0,Exact match
+cumulative_gross_r,22.225,22.23,-0.005,2-decimal rounding in history entries
+cumulative_net_r,0.7424,0.73,0.0124,2-decimal rounding in history entries
+cumulative_net_pnl,667.89,667.89,0.0,Exact match
+gross_to_net_drag_r,21.4826,21.50,-0.0174,96.7% of gross R consumed by configured cost proxy
+avg_gross_r_per_trade,0.1263,0.1263,0.0,22.23 / 176
+avg_net_r_per_trade,0.0042,0.0041,0.0001,95% Bootstrap CI [-0.1448, +0.1494] straddles zero
+profit_factor_r,UNKNOWN,1.0096,N/A,1.01x (near breakeven)
+max_drawdown_r,UNKNOWN,26.37,N/A,36x larger than cumulative net R
+win_rate_pct,48.9,48.9,0.0,86 / 176

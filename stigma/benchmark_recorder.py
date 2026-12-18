@@ -94,7 +94,13 @@ class BenchmarkRecorder:
         self.macro_records_path = self.benchmark_dir / "macro_records.json"
 
         self._last_macro_sha256: str | None = self._load_last_macro_sha256()
-        self._seen_rejection_keys: set[str] = self._load_seen_rejection_keys()
+        self._seen_rejection_keys: set[str] = set()
+        self._rejected_rows_cache: list[dict[str, Any]] = []
+        self._rejected_file_signature: tuple[int, int] | None = None
+        self._macro_timeline_cache: list[tuple[float, dict[str, Any]]] = []
+        self._macro_file_signature: tuple[int, int] | None = None
+        self._watcher_log_backfill_done = False
+        self._reload_rejected_rows()
 
     @staticmethod
     def _discover_macro_gate() -> Path:
@@ -110,10 +116,12 @@ class BenchmarkRecorder:
         if not self.macro_history_path.exists():
             return None
         try:
-            lines = [ln.strip() for ln in self.macro_history_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
-            if not lines:
-                return None
-            return json.loads(lines[-1]).get("sha256")
+            last_line = None
+            with self.macro_history_path.open("r", encoding="utf-8") as fh:
+                for line in fh:
+                    if line.strip():
+                        last_line = line
+            return json.loads(last_line).get("sha256") if last_line else None
         except Exception:
             return None
 
@@ -122,16 +130,38 @@ class BenchmarkRecorder:
         if not self.rejected_path.exists():
             return keys
         try:
-            for ln in self.rejected_path.read_text(encoding="utf-8").splitlines():
-                if not ln.strip():
-                    continue
-                rec = json.loads(ln)
-                k = rec.get("dedup_key")
-                if k:
-                    keys.add(str(k))
+            with self.rejected_path.open("r", encoding="utf-8") as fh:
+                for ln in fh:
+                    if not ln.strip():
+                        continue
+                    rec = json.loads(ln)
+                    k = rec.get("dedup_key")
+                    if k:
+                        keys.add(str(k))
         except Exception:
             pass
         return keys
+
+    def _reload_rejected_rows(self) -> None:
+        """Load rejection history once and refresh only when another writer changes it."""
+        rows: list[dict[str, Any]] = []
+        if self.rejected_path.exists():
+            try:
+                with self.rejected_path.open("r", encoding="utf-8") as fh:
+                    for line in fh:
+                        if line.strip():
+                            rows.append(json.loads(line))
+            except Exception:
+                pass
+        self._rejected_rows_cache = rows
+        self._seen_rejection_keys = {
+            str(row["dedup_key"]) for row in rows if row.get("dedup_key")
+        }
+        try:
+            stat = self.rejected_path.stat()
+            self._rejected_file_signature = (stat.st_mtime_ns, stat.st_size)
+        except OSError:
+            self._rejected_file_signature = None
 
     def snapshot_macro_gate(self) -> dict[str, Any] | None:
         """Check Begonya macro_bias_gate.json and append to macro_gate_history.jsonl if changed."""
@@ -201,64 +231,79 @@ class BenchmarkRecorder:
         try:
             with self.rejected_path.open("a", encoding="utf-8") as fh:
                 fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+            self._rejected_rows_cache.append(record)
+            stat = self.rejected_path.stat()
+            self._rejected_file_signature = (stat.st_mtime_ns, stat.st_size)
             return True
         except Exception:
             return False
 
     def _backfill_from_watcher_log(self) -> int:
+        if self._watcher_log_backfill_done:
+            return 0
         watcher_log = self.reports_dir / "watcher.log"
         if not watcher_log.exists():
+            self._watcher_log_backfill_done = True
             return 0
         added = 0
         try:
-            for ln in watcher_log.read_text(encoding="utf-8", errors="replace").splitlines():
-                if "ENTRY_DECISION" not in ln:
-                    continue
-                m = ENTRY_DECISION_RE.search(ln)
-                if not m:
-                    continue
-                if m.group("signal").lower() == "true":
-                    continue
-                sym = m.group("symbol").upper()
-                mode = m.group("mode").upper()
-                bar_str = m.group("bar").strip()
-                reason = m.group("reason").strip()
-                dedup_key = f"{sym}:{mode}:{bar_str}:{reason}"
-                if dedup_key in self._seen_rejection_keys:
-                    continue
-                self._seen_rejection_keys.add(dedup_key)
-                rec = {
-                    "recorded_at": _now_iso(),
-                    "dedup_key": dedup_key,
-                    "symbol": sym,
-                    "timeframe": "H1" if sym == "BTCUSDT" else "M15",
-                    "strategy_mode": mode,
-                    "macro_mode": "Begonya_Macro",
-                    "bar_time": bar_str,
-                    "reason": reason,
-                }
-                with self.rejected_path.open("a", encoding="utf-8") as fh:
-                    fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
-                added += 1
+            with watcher_log.open("r", encoding="utf-8", errors="replace") as src, self.rejected_path.open("a", encoding="utf-8") as dst:
+                for ln in src:
+                    if "ENTRY_DECISION" not in ln:
+                        continue
+                    m = ENTRY_DECISION_RE.search(ln)
+                    if not m or m.group("signal").lower() == "true":
+                        continue
+                    sym = m.group("symbol").upper()
+                    mode = m.group("mode").upper()
+                    bar_str = m.group("bar").strip()
+                    reason = m.group("reason").strip()
+                    dedup_key = f"{sym}:{mode}:{bar_str}:{reason}"
+                    if dedup_key in self._seen_rejection_keys:
+                        continue
+                    self._seen_rejection_keys.add(dedup_key)
+                    rec = {
+                        "recorded_at": _now_iso(), "dedup_key": dedup_key,
+                        "symbol": sym, "timeframe": "H1" if sym == "BTCUSDT" else "M15",
+                        "strategy_mode": mode, "macro_mode": "Begonya_Macro",
+                        "bar_time": bar_str, "reason": reason,
+                    }
+                    dst.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                    self._rejected_rows_cache.append(rec)
+                    added += 1
+            self._watcher_log_backfill_done = True
+            if added:
+                stat = self.rejected_path.stat()
+                self._rejected_file_signature = (stat.st_mtime_ns, stat.st_size)
         except Exception:
             pass
         return added
 
     def _load_macro_timeline(self) -> list[tuple[float, dict[str, Any]]]:
+        try:
+            stat = self.macro_history_path.stat()
+            signature = (stat.st_mtime_ns, stat.st_size)
+        except OSError:
+            signature = None
+        if signature == self._macro_file_signature:
+            return self._macro_timeline_cache
         timeline: list[tuple[float, dict[str, Any]]] = []
         if self.macro_history_path.exists():
             try:
-                for line in self.macro_history_path.read_text(encoding="utf-8").splitlines():
-                    if not line.strip():
-                        continue
-                    item = json.loads(line)
-                    payload = item.get("payload") or {}
-                    ts = _parse_ts(item.get("generated_at")) or _parse_ts(item.get("recorded_at")) or 0.0
-                    timeline.append((ts, payload))
+                with self.macro_history_path.open("r", encoding="utf-8") as fh:
+                    for line in fh:
+                        if not line.strip():
+                            continue
+                        item = json.loads(line)
+                        payload = item.get("payload") or {}
+                        ts = _parse_ts(item.get("generated_at")) or _parse_ts(item.get("recorded_at")) or 0.0
+                        timeline.append((ts, payload))
             except Exception:
                 pass
         timeline.sort(key=lambda x: x[0])
-        return timeline
+        self._macro_timeline_cache = timeline
+        self._macro_file_signature = signature
+        return self._macro_timeline_cache
 
     @staticmethod
     def _resolve_macro_for_event(
@@ -342,6 +387,13 @@ class BenchmarkRecorder:
         latest_macro = self.snapshot_macro_gate()
         self._backfill_from_watcher_log()
         timeline = self._load_macro_timeline()
+        try:
+            stat = self.rejected_path.stat()
+            signature = (stat.st_mtime_ns, stat.st_size)
+        except OSError:
+            signature = None
+        if signature != self._rejected_file_signature:
+            self._reload_rejected_rows()
 
         perf_path = self.reports_dir / "performance_tracker.json"
         live_pos_path = self.reports_dir / "live_positions.json"
@@ -367,14 +419,7 @@ class BenchmarkRecorder:
                 except Exception:
                     pass
 
-        rejected_rows: list[dict[str, Any]] = []
-        if self.rejected_path.exists():
-            try:
-                for ln in self.rejected_path.read_text(encoding="utf-8").splitlines():
-                    if ln.strip():
-                        rejected_rows.append(json.loads(ln))
-            except Exception:
-                pass
+        rejected_rows = self._rejected_rows_cache
 
         successful_entries: list[dict[str, Any]] = []
         false_entries: list[dict[str, Any]] = []

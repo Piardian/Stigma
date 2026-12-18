@@ -1,0 +1,14 @@
+{
+  "test_id": "OU_H1_FWD_20261210_111400Z",
+  "hypothesis_id": "HYP-STIGMA-OU-H1-001",
+  "start_timestamp_utc": "2026-12-10T11:14:00+00:00",
+  "pid": 16604,
+  "git_sha": "ededc63870f0ee03e6c2210673384d178079c1b1",
+  "risk_budget_usd": 10.0,
+  "symbol_universe_count": 24,
+  "initial_trade_count": 0,
+  "initial_net_r": 0.0,
+  "initial_drawdown": 0.0,
+  "test_status": "RUNNING",
+  "final_decision": "FORWARD_TEST_RUNNING"
+}

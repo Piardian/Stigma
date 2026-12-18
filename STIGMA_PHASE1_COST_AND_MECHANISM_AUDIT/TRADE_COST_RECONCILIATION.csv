@@ -1,0 +1,8 @@
+metric,reported_value,recomputed_value,difference,notes
+gross_r,22.225,22.23,-0.005,Recomputed from 176 history entries
+net_r,0.7424,0.73,0.0124,Recomputed from 176 history entries
+net_pnl_usd,667.89,667.89,0.0,Exact match
+cost_drag_r,21.4826,21.50,-0.0174,96.7% of gross R consumed by configured cost_proxy_price
+avg_cost_drag_r_per_trade,0.1221,0.1222,-0.0001,21.50 / 176
+actual_commission_usd,null,UNKNOWN,N/A,Not recorded (shadow proxy only)
+actual_swap_usd,null,UNKNOWN,N/A,Not recorded (shadow proxy only)

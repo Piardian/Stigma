@@ -1,0 +1,6 @@
+id,severity,category,title,evidence,status
+DI-01,HIGH,COUNTER_OVERLAP,176 vs 222 exit counter discrepancy caused by non-mutually-exclusive time_stop_count,stigma/execution_notifier.py:506-520,CONFIRMED
+DI-02,HIGH,SCHEMA_EVOLUTION,157 trades use schema_version=1 (missing signal_id/entry_time/cost_proxy_price) vs 19 schema_version=2,reports/performance_tracker.json,CONFIRMED
+DI-03,MEDIUM,ROUNDING_DRIFT,Recomputed gross_r (22.23) and net_r (0.73) differ slightly from reported (22.225 / 0.7424) due to 2-decimal history rounding,reports/performance_tracker.json,CONFIRMED
+DI-04,HIGH,COST_DRAG,Gross-to-net cost drag is 21.50R (96.7% of gross R) leaving +0.0041R/trade net expectancy,reports/performance_tracker.json,CONFIRMED
+DI-05,HIGH,SAMPLE_SIZE,176 trades split across 65 strategy/symbol/tf groups (avg 2.7 trades/group; 0 groups >= 20 trades),STIGMA_SHADOW_RECONCILIATION/STRATEGY_PERFORMANCE.csv,CONFIRMED

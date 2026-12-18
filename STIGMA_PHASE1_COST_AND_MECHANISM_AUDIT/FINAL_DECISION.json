@@ -1,0 +1,12 @@
+{
+  "decisions": [
+    "COST_MODEL_VERIFIED",
+    "MECHANISM_IDENTIFIED",
+    "INSUFFICIENT_EVIDENCE"
+  ],
+  "evidence": {
+    "cost_model": "stigma/position_engine.py:L9-L45 (single deduction of cost_proxy_price; actual_broker_fill=false)",
+    "reconciliation": "176 trades: +22.23R gross, +0.73R net, 21.50R cost drag, +667.89 USD net PnL",
+    "mechanism": "19 schema_v2 trades (OU_ONLY: 7 trades/+3.09R; MOM_ONLY: 12 trades/-3.99R); 157 schema_v1 trades lack strategy_mode"
+  }
+}

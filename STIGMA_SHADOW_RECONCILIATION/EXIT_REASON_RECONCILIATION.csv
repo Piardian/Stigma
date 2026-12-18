@@ -1,0 +1,6 @@
+category,reported_count,recomputed_from_history,mutually_exclusive,explanation
+tp_count,86,86,YES (with sl/be),tp2 (17) + runner_trail_stop (11) + net_r > 0.05
+sl_count,85,85,YES (with tp/be),stop (60) + gap_stop (2) + net_r < -0.05
+breakeven_count,5,5,YES (with tp/sl),breakeven_stop/gap_stop or |gross_r| <= 0.05
+time_stop_count,46,46,NO (overlaps tp/sl/be),execution_notifier.py:515-516 increments time_stop_count independently of tp/sl/be
+SUM_ALL_4_COUNTERS,222,222,NO,176 outcome trades + 46 overlapping time_stop_count = 222

@@ -54,16 +54,11 @@ def advance_position(pos, candle, *, kalman_level=0.0, atr=0.0, should_weekend_c
     pos['bars_held']=pos['bars']
     o,h,l,c=(float(candle[k]) for k in ('open','high','low','close'))
     long=pos['side']=='LONG'; entry=pos['entry']; stop=pos['stop_loss']
-    old_stop_hit=l<=stop if long else h>=stop
     momentum=pos.get('regime')=='KALMAN_MOMENTUM' or pos.get('strategy_mode') in ('MOM_ONLY','KALMAN_MOMENTUM')
     mode = pos.get('tp_mode', tp_mode)
     is_runner_mode = (mode == 'scale_out_runner')
 
-    if momentum and not old_stop_hit:
-        if pos['tp1_hit'] and atr>0:
-            trail=kalman_level-1.2*atr if long else kalman_level+1.2*atr
-            pos['stop_loss']=max(stop,trail) if long else min(stop,trail)
-    stop=pos['stop_loss']; tp1=pos['tp1']; tp2=pos['tp2']
+    tp1=pos['tp1']; tp2=pos['tp2']
     protected=pos['tp1_hit'] or pos.get('breakeven_triggered',False)
     if should_weekend_close and not protected:
         return finish_position(pos,o,'weekend_close',time)
@@ -98,6 +93,11 @@ def advance_position(pos, candle, *, kalman_level=0.0, atr=0.0, should_weekend_c
         # Classical 2-stage full close at TP2
         if (o>=tp2 if long else o<=tp2): return finish_position(pos,o,'gap_tp2',time)
         if (h>=tp2 if long else l<=tp2): return finish_position(pos,tp2,'tp2',time)
+
+    # Causal Kalman runner ratchet: bar t's close-derived kalman_level tightens stop_loss for bar t+1 onward.
+    if momentum and pos['tp1_hit'] and atr > 0:
+        trail = kalman_level - 1.2 * atr if long else kalman_level + 1.2 * atr
+        pos['stop_loss'] = max(pos['stop_loss'], trail) if long else min(pos['stop_loss'], trail)
 
     # Time stop check: extend hold room (2x max_hold_bars) when TP1/TP2 is hit
     # or floating profit is at least +0.50 R so near-target winners can finish.

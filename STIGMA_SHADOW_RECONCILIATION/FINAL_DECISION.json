@@ -1,0 +1,13 @@
+{
+  "classifications": [
+    "POSITIVE_BUT_UNCONFIRMED",
+    "INSUFFICIENT_SAMPLE"
+  ],
+  "total_closed_trades": 176,
+  "recomputed_net_r": 0.73,
+  "reported_net_r": 0.7424,
+  "recomputed_net_pnl_usd": 667.89,
+  "bootstrap_95_ci_net_r": [-0.1448, 0.1494],
+  "max_drawdown_r": 26.37,
+  "deployment_approval": "NO"
+}

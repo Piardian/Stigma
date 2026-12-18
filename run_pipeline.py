@@ -89,7 +89,7 @@ def evaluate_live_entry(history, **kwargs):
 
 def scan_whitelisted_strategies(
     whitelist_file="reports/whitelist.json", deduplicator=None,
-    position_tracker=None, send_alerts=True, verbose=True,
+    position_tracker=None, send_alerts=True, verbose=True, benchmark_recorder=None,
 ):
     """Closed-bar paper scanner. Catch up every unseen bar still in the window.
 
@@ -106,7 +106,8 @@ def scan_whitelisted_strategies(
     strategies.sort(key=lambda s: 0 if str(s.get('timeframe', '')).upper() == 'H1' else 1)
     cache = {}; last_times = {}; signals = []
     from stigma.benchmark_recorder import BenchmarkRecorder
-    benchmark_recorder = BenchmarkRecorder() if "PYTEST_CURRENT_TEST" not in os.environ else None
+    if benchmark_recorder is None and "PYTEST_CURRENT_TEST" not in os.environ:
+        benchmark_recorder = BenchmarkRecorder()
     for st in strategies:
         src, sym, tf = (st[k].upper() for k in ('source', 'symbol', 'timeframe'))
         key = (src, sym, tf)
@@ -185,7 +186,8 @@ def scan_whitelisted_strategies(
                     pass
                 if d['signal'] is not None:
                     payload = {**d['signal'], 'symbol':sym, 'timeframe':tf,
-                        'strategy_mode':mode, 'macro_mode':macro, 'bar_time':str(t),
+                        'source':src, 'strategy_mode':mode, 'macro_mode':macro, 'bar_time':str(t),
+                        'signal_id':f"{src}:{sym}:{tf}:{mode}:{macro}:{t.isoformat()}:{d['signal'].get('side', 'NA')}",
                         'z_score':d['z_score'], 'regime':d['regime']['label']}
                     is_new = deduplicator is None or deduplicator.should_emit(sym, mode, str(t))
                     if is_new:
@@ -243,6 +245,8 @@ def watch_whitelisted_strategies(
         send_telegram_message(startup_msg)
     dedup = SignalDeduplicator()
     pos_tracker = LivePositionTracker()
+    from stigma.benchmark_recorder import BenchmarkRecorder
+    benchmark_recorder = BenchmarkRecorder() if "PYTEST_CURRENT_TEST" not in os.environ else None
     previous_bars: dict[str, str] = {}
 
     first_run = True
@@ -256,6 +260,7 @@ def watch_whitelisted_strategies(
                     position_tracker=pos_tracker,
                     send_alerts=send_alerts,
                     verbose=(first_run or bool(previous_bars and current_bars != previous_bars)),
+                    benchmark_recorder=benchmark_recorder,
                 )
                 if first_run or current_bars != previous_bars:
                     first_run = False
@@ -450,7 +455,11 @@ def main():
     try:
         log_dir = Path(__file__).resolve().parent / 'reports'
         log_dir.mkdir(parents=True, exist_ok=True)
-        handler = logging.FileHandler(log_dir / 'watcher.log', encoding='utf-8')
+        from logging.handlers import RotatingFileHandler
+        handler = RotatingFileHandler(
+            log_dir / 'watcher.log', maxBytes=25 * 1024 * 1024,
+            backupCount=5, encoding='utf-8',
+        )
         handler.setFormatter(logging.Formatter('%(asctime)s [%(levelname)s] %(message)s'))
         logging.getLogger().addHandler(handler)
     except OSError:
@@ -459,6 +468,7 @@ def main():
     p.add_argument("--scan-whitelist", action="store_true", help="Scan all approved strategies from whitelist.json")
     p.add_argument("--watch", action="store_true", help="Run continuous monitoring loop for whitelisted strategies")
     p.add_argument("--interval-sec", type=int, default=30, help="Polling interval in seconds for --watch")
+    p.add_argument("--no-alerts", action="store_true", help="Run whitelist scanning without sending Telegram messages")
     p.add_argument("--whitelist-file", default="reports/whitelist.json", help="Path to whitelist.json")
     p.add_argument("--pair-telegram", action="store_true", help="Run Telegram bot pairing wizard to detect chat_id")
     p.add_argument("--test-telegram", action="store_true", help="Send sample open and close alerts to Telegram")
@@ -501,12 +511,12 @@ def main():
             watch_whitelisted_strategies(
                 whitelist_file=args.whitelist_file,
                 interval_sec=args.interval_sec,
-                send_alerts=True,
+                send_alerts=not args.no_alerts,
             )
         else:
             scan_whitelisted_strategies(
                 whitelist_file=args.whitelist_file,
-                send_alerts=True,
+                send_alerts=not args.no_alerts,
             )
         return
 

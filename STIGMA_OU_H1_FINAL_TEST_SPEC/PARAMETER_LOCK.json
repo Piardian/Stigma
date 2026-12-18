@@ -1,0 +1,31 @@
+{
+  "hypothesis_id": "HYP-STIGMA-OU-H1-001",
+  "strategy_mode": "OU_ONLY",
+  "timeframe": "H1",
+  "macro_mode": "Autonomous",
+  "macro_bias": 0,
+  "window_bars": 350,
+  "min_bars": 150,
+  "ou_regime_conditions": "hurst < 0.47 or (hurst < 0.50 and vr < 0.90) [quant_engine.py:L103]",
+  "ou_half_life_min": 2.0,
+  "ou_half_life_max": 40.0,
+  "ou_min_phi": -0.02,
+  "z_score_entry_threshold": "min(z[-3:]) <= -2.20 & z[-1] > z[-2] & z[-1] >= -2.05 (LONG); max(z[-3:]) >= 2.20 & z[-1] < z[-2] & z[-1] <= 2.05 (SHORT) [quant_engine.py:L454,L470]",
+  "stop_loss": "entry -/+ 1.0 * risk [quant_engine.py:L458,L474]",
+  "tp1": "entry +/- 1.15 * risk (50% partial close) [quant_engine.py:L460,L476; position_engine.py:L27]",
+  "tp2": "entry +/- 2.0 * risk (min rr_tp2 >= 1.6) [quant_engine.py:L461,L464,L477,L480]",
+  "be_lock_r": 0.5,
+  "kalman_trail_activation": "After tp2_hit: kalman_level +/- 1.2 * atr [position_engine.py:L97-L100]",
+  "base_time_stop_bars": 24,
+  "time_stop_extension": "2x (48 bars) if tp1_hit or tp2_hit or floating_r >= 0.50 [position_engine.py:L104-L109]",
+  "position_sizing": "min(target_risk_usd / risk_dist, max_units) [run_pipeline.py:L212]",
+  "per_trade_risk_usd": "10.0 default (TARGET_RISK_USD env or strategy risk_budget) [run_pipeline.py:L209]",
+  "h1_data_source": "MT5 (FX) + Binance REST (Crypto)",
+  "symbol_universe_count": 24,
+  "symbol_universe": [
+    "BTCUSDT", "EURUSD", "GBPUSD", "USDCHF", "USDCAD", "AUDUSD", "NZDUSD", "CADCHF",
+    "EURGBP", "EURJPY", "GBPJPY", "AUDJPY", "EURAUD", "EURCAD", "GBPCHF", "ETHUSDT",
+    "SOLUSDT", "BNBUSDT", "XRPUSDT", "DOGEUSDT", "ADAUSDT", "AVAXUSDT", "LINKUSDT", "SUIUSDT"
+  ],
+  "invalidation_rule": "Any change to code, config, or cost_parameters invalidates the experiment."
+}

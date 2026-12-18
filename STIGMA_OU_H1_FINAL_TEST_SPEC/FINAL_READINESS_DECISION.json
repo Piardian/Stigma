@@ -1,0 +1,10 @@
+{
+  "decision": "READY_FOR_PROSPECTIVE_SHADOW_TEST",
+  "cost_model_tag": "ACTUAL_EXECUTION_COST_UNVERIFIED",
+  "test_started": false,
+  "hypothesis_id": "HYP-STIGMA-OU-H1-001",
+  "all_required_parameters_locked": true,
+  "bootstrap_method": "MOVING_BLOCK_BOOTSTRAP_L3_10000_SEED42",
+  "git_head_sha": "ededc63870f0ee03e6c2210673384d178079c1b1",
+  "notes": "All parameters extracted from source code with exact line references. Prospective Shadow test has NOT been started."
+}

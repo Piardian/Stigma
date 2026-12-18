@@ -1,0 +1,25 @@
+{
+  "audit_timestamp_local": "2026-12-10T13:30:00+03:00",
+  "project_root": "C:\\Users\\piard\\Desktop\\StigmaProject",
+  "github_repo": "Piardian/Stigma",
+  "local_head_sha": "ededc63870f0ee03e6c2210673384d178079c1b1",
+  "remote_main_sha": "1feb60a1fa68c0a2f6500fbb3a00fe57607d3bff",
+  "inspected_files": [
+    "reports/walk_forward_summary.md",
+    "reports/walk_forward_matrix.json",
+    "reports/whitelist.json",
+    "reports/performance_tracker.json",
+    "reports/live_positions.json",
+    "reports/live_positions.cursors.json",
+    "reports/watcher.log",
+    "STIGMA_BENCHMARK_RAPOR.md",
+    "scripts/generate_expanded_whitelist.py",
+    "run_pipeline.py",
+    "run_matrix.py",
+    "stigma/decision.py"
+  ],
+  "missing_or_unverified": [
+    "Phase 2E generalization & Trawma-06 comparison source files",
+    "Windows Scheduled Tasks for Stigma (none registered)"
+  ]
+}

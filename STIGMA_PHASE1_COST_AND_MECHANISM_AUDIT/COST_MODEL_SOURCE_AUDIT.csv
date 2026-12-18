@@ -1,0 +1,7 @@
+component,source_file,line,formula,unit,data_source,applied_per_trade,double_counted
+cost_price_proxy,stigma/position_engine.py,L9-L14 & L41,net = gross - cost_price,price_units,whitelist.json cost_parameters (spread+commission+slippage),YES,NO
+initial_risk,stigma/position_engine.py,L14,abs(entry - stop),price_units,signal stop_loss,YES,NO
+gross_r,stigma/position_engine.py,L44,gross / initial_risk,R_multiple,price_diff / risk,YES,NO
+net_r,stigma/position_engine.py,L45,(gross - cost_price) / initial_risk,R_multiple,net / risk,YES,NO
+net_pnl,stigma/position_engine.py,L44,net * units,USD_or_quote,configured units,YES,NO
+actual_broker_fill,reports/performance_tracker.json,schema_v2,actual_broker_fill = false,boolean,NO_REAL_BROKER_FILL,NO,NO

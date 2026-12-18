@@ -1,0 +1,9 @@
+{
+  "git_head_sha": "ededc63870f0ee03e6c2210673384d178079c1b1",
+  "working_tree_dirty": true,
+  "tp1_r_verified": 1.15,
+  "tp1_partial_close_pct": 50,
+  "tp2_r_verified": 2.0,
+  "target_risk_usd_env": "NOT_SET (defaults to 10.0 USD in run_pipeline.py:L209)",
+  "source_manifest": "STIGMA_OU_H1_FINAL_TEST_SPEC/CODE_AND_CONFIG_HASHES.json"
+}

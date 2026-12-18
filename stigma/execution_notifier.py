@@ -12,6 +12,7 @@ Features:
 - Automatic .env loading and chat_id discovery.
 """
 from __future__ import annotations
+from datetime import datetime, timedelta, timezone
 import json
 import logging
 import os
@@ -20,6 +21,8 @@ from pathlib import Path
 from typing import Any
 import urllib.parse
 import urllib.request
+
+_TRT_TZ = timezone(timedelta(hours=3))
 
 logger = logging.getLogger("execution_notifier")
 
@@ -179,45 +182,45 @@ def format_trade_open_message(signal: dict[str, Any], stats: dict[str, Any] | No
     time_stop = signal.get("max_hold_bars", signal.get("dynamic_time_stop", 24))
     bar_time = signal.get("bar_time", signal.get("time", "N/A"))
 
-    side_emoji = "🟢 LONG (ALIŞ)" if side == "LONG" else ("🔴 SHORT (SATIŞ)" if side == "SHORT" else side)
+    side_label = "LONG (ALIS)" if side == "LONG" else ("SHORT (SATIS)" if side == "SHORT" else side)
     hl_str = f"{hl:.1f} bars" if (hl is not None and hl == hl) else "N/A"
 
     stats_block = ""
     if stats:
-        tp = stats.get("tp_count", 0)
-        sl_c = stats.get("sl_count", 0)
-        be = stats.get("breakeven_count", 0)
-        wr = stats.get("win_rate", 0.0)
-        pnl = stats.get("cumulative_net_pnl", 0.0)
-        pnl_prefix = "+" if pnl >= 0 else ""
+        sc = compute_monthly_and_alltime_stats(stats)
+        m_r_pref = "+" if sc["month_net_r"] >= 0 else ""
+        m_p_pref = "+" if sc["month_net_pnl"] >= 0 else ""
+        a_r_pref = "+" if sc["all_net_r"] >= 0 else ""
+        a_p_pref = "+" if sc["all_net_pnl"] >= 0 else ""
         stats_block = (
-            f"\n🏆 <b>GÜNCEL PERFORMANS SAYACI:</b>\n"
-            f" 🎯 <b>TP (Kâr):</b> <code>{tp}</code> | 🛑 <b>SL (Kayıp):</b> <code>{sl_c}</code> | ⚖️ <b>BE:</b> <code>{be}</code>\n"
-            f" 📊 <b>Kazanma Oranı:</b> <code>%{wr:.1f}</code> | 💰 <b>Toplam Net Kâr:</b> <code>{pnl_prefix}{pnl:.2f} USD</code>\n"
+            f"\n<b>AYLIK PERFORMANS ({sc['month']} | Ayin 1'inden Bugune):</b>\n"
+            f" <b>TP:</b> <code>{sc['month_tp']}</code> | <b>SL:</b> <code>{sc['month_sl']}</code> | <b>BE:</b> <code>{sc['month_be']}</code>\n"
+            f" <b>Kazanma (Ay):</b> <code>%{sc['month_win_rate']:.1f}</code> | <b>Net R:</b> <code>{m_r_pref}{sc['month_net_r']:.2f} R</code> | <code>{m_p_pref}{sc['month_net_pnl']:.2f} USD</code>\n"
+            f" <b>Genel Toplam:</b> <code>{sc['all_tp']} TP</code> / <code>{sc['all_sl']} SL</code> / <code>{sc['all_be']} BE</code> (%{sc['all_win_rate']:.1f}) | <code>{a_r_pref}{sc['all_net_r']:.2f} R</code> | <code>{a_p_pref}{sc['all_net_pnl']:.2f} USD</code>\n"
         )
 
     msg = (
-        f"⚡ <b>STIGMA QUANT — İŞLEM AÇILDI</b> ⚡\n"
-        f"━━━━━━━━━━━━━━━━━━━\n"
-        f"📌 <b>Varlık:</b> {sym} ({tf})\n"
-        f"🧭 <b>Strateji:</b> {strat} | {macro}\n"
-        f"🎯 <b>Yön:</b> {side_emoji}\n"
-        f"⏰ <b>Bar Zamanı:</b> {bar_time} UTC\n\n"
-        f"💰 <b>İşlem ve Risk Seviyeleri:</b>\n"
-        f" • Giriş Fiyatı: <code>{entry:.5f}</code>\n"
-        f" • Stop Loss (SL): <code>{sl:.5f}</code>\n"
-        f" • Hedef 1 (TP1 - %50): <code>{tp1:.5f}</code>\n"
-        f" • Hedef 2 (TP2 - %50): <code>{tp2:.5f}</code>\n"
-        f" • 1.0 R Risk Mesafesi: <code>{risk:.5f}</code>\n"
-        f" • Dinamik Zaman Stopu: <code>{time_stop} bar</code>\n\n"
-        f"📊 <b>Ekonometrik Doğrulama:</b>\n"
-        f" • Hurst Exponent (H): <code>{h:.3f}</code>\n"
-        f" • Variance Ratio (VR): <code>{vr:.3f}</code>\n"
-        f" • O-U Half-Life: <code>{hl_str}</code>\n"
-        f" • Kalman Z-Score (Z_K): <code>{zk:.2f}</code>\n"
+        f"<b>STIGMA QUANT - ISLEM ACILDI</b>\n"
+        f"-------------------\n"
+        f"<b>Varlik:</b> {sym} ({tf})\n"
+        f"<b>Strateji:</b> {strat} | {macro}\n"
+        f"<b>Yon:</b> {side_label}\n"
+        f"<b>Bar Zamani:</b> {bar_time} UTC\n\n"
+        f"<b>Islem ve Risk Seviyeleri:</b>\n"
+        f" - Giris Fiyati: <code>{entry:.5f}</code>\n"
+        f" - Stop Loss (SL): <code>{sl:.5f}</code>\n"
+        f" - Hedef 1 (TP1 - %50): <code>{tp1:.5f}</code>\n"
+        f" - Hedef 2 (TP2 - %50): <code>{tp2:.5f}</code>\n"
+        f" - 1.0 R Risk Mesafesi: <code>{risk:.5f}</code>\n"
+        f" - Dinamik Zaman Stopu: <code>{time_stop} bar</code>\n\n"
+        f"<b>Ekonometrik Dogrulama:</b>\n"
+        f" - Hurst Exponent (H): <code>{h:.3f}</code>\n"
+        f" - Variance Ratio (VR): <code>{vr:.3f}</code>\n"
+        f" - O-U Half-Life: <code>{hl_str}</code>\n"
+        f" - Kalman Z-Score (Z_K): <code>{zk:.2f}</code>\n"
         f"{stats_block}"
-        f"━━━━━━━━━━━━━━━━━━━\n"
-        f"🛡️ <i>Mod: RESEARCH SIMULATION (Stigma Live Monitor)</i>"
+        f"-------------------\n"
+        f"<i>Mod: RESEARCH SIMULATION (Stigma Live Monitor)</i>"
     )
     return msg
 
@@ -246,66 +249,132 @@ def format_trade_close_message(trade: dict[str, Any], stats: dict[str, Any]) -> 
 
     # Determine human readable exit reason and icon
     reason_map = {
-        "tp2": "🎯 HEDEF 2 (TP2) ALINDI — Tam Hedef Kapatıldı",
-        "gap_tp2": "🎯 HEDEF 2 (TP2) GAP İLE ALINDI",
-        "breakeven_stop": "⚖️ BAŞABAŞ (BREAKEVEN) STOP — TP1 Kârı Korundu",
-        "breakeven_gap_stop": "⚖️ BAŞABAŞ GAP STOP — TP1 Kârı Korundu",
-        "stop": "🛑 STOP LOSS ÇALIŞTI",
-        "gap_stop": "🛑 GAP İLE STOP LOSS ÇALIŞTI",
-        "trailing_stop": "📈 KALMAN İZ SÜREN STOP (Trailing Stop)",
-        "runner_trail_stop": "🏃‍♂️ RUNNER İZ SÜREN STOP — Trend Zirvesinde Kâr Realize Edildi",
-        "runner_time_stop": "⏱️ RUNNER ZAMAN STOPU — Maksimum Trend Süresi Doldu",
-        "time_stop": "⏱️ DİNAMİK ZAMAN STOPU — Maksimum Bar Vadesi Doldu",
-        "weekend_close": "🛡️ HAFTA SONU RİSK KORUMASI — Cuma Seans Sonu",
+        "tp2": "HEDEF 2 (TP2) ALINDI - Tam Hedef Kapatildi",
+        "gap_tp2": "HEDEF 2 (TP2) GAP ILE ALINDI",
+        "breakeven_stop": "BASABAS (BREAKEVEN) STOP - TP1 Kari Korundu",
+        "breakeven_gap_stop": "BASABAS GAP STOP - TP1 Kari Korundu",
+        "stop": "STOP LOSS CALISTI",
+        "gap_stop": "GAP ILE STOP LOSS CALISTI",
+        "trailing_stop": "KALMAN IZ SUREN STOP (Trailing Stop)",
+        "runner_trail_stop": "RUNNER IZ SUREN STOP - Trend Zirvesinde Kar Realize Edildi",
+        "runner_time_stop": "RUNNER ZAMAN STOPU - Maksimum Trend Suresi Doldu",
+        "time_stop": "DINAMIK ZAMAN STOPU - Maksimum Bar Vadesi Doldu",
+        "weekend_close": "HAFTA SONU RISK KORUMASI - Cuma Seans Sonu",
     }
-    reason_text = reason_map.get(str(reason).lower(), f"🔔 {reason.upper()}")
+    reason_text = reason_map.get(str(reason).lower(), reason.upper())
 
     # Sign prefixes
     pnl_prefix = "+" if net_pnl >= 0 else ""
     gross_r_prefix = "+" if gross_r >= 0 else ""
     net_r_prefix = "+" if net_r >= 0 else ""
 
-    # Stats counters
-    total_trades = stats.get("total_trades", 0)
-    tp_count = stats.get("tp_count", 0)
-    sl_count = stats.get("sl_count", 0)
-    be_count = stats.get("breakeven_count", 0)
-    win_rate = stats.get("win_rate", 0.0)
-    cum_net_r = stats.get("cumulative_net_r", 0.0)
-    cum_pnl = stats.get("cumulative_net_pnl", 0.0)
-    cum_r_prefix = "+" if cum_net_r >= 0 else ""
-    cum_pnl_prefix = "+" if cum_pnl >= 0 else ""
+    # Stats counters (monthly reset on 1st of month + all-time totals)
+    sc = compute_monthly_and_alltime_stats(stats)
+    m_r_prefix = "+" if sc["month_net_r"] >= 0 else ""
+    m_pnl_prefix = "+" if sc["month_net_pnl"] >= 0 else ""
+    cum_r_prefix = "+" if sc["all_net_r"] >= 0 else ""
+    cum_pnl_prefix = "+" if sc["all_net_pnl"] >= 0 else ""
 
-    tp1_detail = f" • TP1 Çıkış (%50): <code>{tp1_exit:.5f}</code>\n" if (tp1_hit and tp1_exit) else ""
+    tp1_detail = f" - TP1 Cikis (%50): <code>{tp1_exit:.5f}</code>\n" if (tp1_hit and tp1_exit) else ""
 
     msg = (
-        f"🏁 <b>STIGMA QUANT — İŞLEM KAPANDI</b> 🏁\n"
-        f"━━━━━━━━━━━━━━━━━━━\n"
-        f"📌 <b>Varlık:</b> {sym} ({tf})\n"
-        f"🧭 <b>Strateji:</b> {strat}\n"
-        f"🎯 <b>Yön:</b> {'🟢 LONG' if side == 'LONG' else '🔴 SHORT'}\n"
-        f"🚪 <b>Kapanış Nedeni:</b> {reason_text}\n"
-        f"⏱️ <b>Pozisyon Süresi:</b> {bars_held} bar\n\n"
-        f"💵 <b>Fiyat Özeti:</b>\n"
-        f" • Giriş Fiyatı: <code>{entry:.5f}</code>\n"
+        f"<b>STIGMA QUANT - ISLEM KAPANDI</b>\n"
+        f"-------------------\n"
+        f"<b>Varlik:</b> {sym} ({tf})\n"
+        f"<b>Strateji:</b> {strat}\n"
+        f"<b>Yon:</b> {'LONG' if side == 'LONG' else 'SHORT'}\n"
+        f"<b>Kapanis Nedeni:</b> {reason_text}\n"
+        f"<b>Pozisyon Suresi:</b> {bars_held} bar\n\n"
+        f"<b>Fiyat Ozeti:</b>\n"
+        f" - Giris Fiyati: <code>{entry:.5f}</code>\n"
         f"{tp1_detail}"
-        f" • Nihai Çıkış Fiyatı: <code>{exit_p:.5f}</code>\n"
-        f" • 1.0 R Risk Mesafesi: <code>{risk:.5f}</code>\n\n"
-        f"📊 <b>FİNANSAL GETİRİ (PNL & R):</b>\n"
-        f" • <b>Net PnL:</b> <code>{pnl_prefix}{net_pnl:.2f} USD</code>\n"
-        f" • <b>Net R (Brüt / Komisyonsuz):</b> <code>{gross_r_prefix}{gross_r:.2f} R</code>\n"
-        f" • <b>Komisyon Sonrası Net R:</b> <code>{net_r_prefix}{net_r:.2f} R</code>\n\n"
-        f"🏆 <b>KÜMÜLATİF PERFORMANS SAYACI:</b>\n"
-        f" 🎯 <b>TP Sayacı (Kazanç):</b> <code>{tp_count}</code>\n"
-        f" 🛑 <b>SL Sayacı (Kayıp):</b> <code>{sl_count}</code>\n"
-        f" ⚖️ <b>Başabaş (BE):</b> <code>{be_count}</code>\n"
-        f" 📊 <b>Kazanma Oranı (Win Rate):</b> <code>%{win_rate:.1f}</code>\n"
-        f" 📈 <b>Kümülatif Net R:</b> <code>{cum_r_prefix}{cum_net_r:.2f} R</code>\n"
-        f" 💰 <b>Toplam Net Kâr:</b> <code>{cum_pnl_prefix}{cum_pnl:.2f} USD</code>\n"
-        f"━━━━━━━━━━━━━━━━━━━\n"
-        f"🛡️ <i>Stigma Quant Engine v5.0 — Live Execution Monitor</i>"
+        f" - Nihai Cikis Fiyati: <code>{exit_p:.5f}</code>\n"
+        f" - 1.0 R Risk Mesafesi: <code>{risk:.5f}</code>\n\n"
+        f"<b>FINANSAL GETIRI (PNL & R):</b>\n"
+        f" - <b>Net PnL:</b> <code>{pnl_prefix}{net_pnl:.2f} USD</code>\n"
+        f" - <b>Net R (Brut / Komisyonsuz):</b> <code>{gross_r_prefix}{gross_r:.2f} R</code>\n"
+        f" - <b>Komisyon Sonrasi Net R:</b> <code>{net_r_prefix}{net_r:.2f} R</code>\n\n"
+        f"<b>AYLIK KARNE ({sc['month']} | Ayin 1'inden Bugune):</b>\n"
+        f" <b>TP:</b> <code>{sc['month_tp']}</code> | <b>SL:</b> <code>{sc['month_sl']}</code> | <b>BE:</b> <code>{sc['month_be']}</code> ({sc['month_total']} islem)\n"
+        f" <b>Kazanma Orani (Ay):</b> <code>%{sc['month_win_rate']:.1f}</code>\n"
+        f" <b>Aylik Net R / Kar:</b> <code>{m_r_prefix}{sc['month_net_r']:.2f} R</code> | <code>{m_pnl_prefix}{sc['month_net_pnl']:.2f} USD</code>\n\n"
+        f"<b>GENEL TOPLAM (TUM ZAMANLAR):</b>\n"
+        f" <b>Genel TP:</b> <code>{sc['all_tp']}</code> | <b>Genel SL:</b> <code>{sc['all_sl']}</code> | <b>BE:</b> <code>{sc['all_be']}</code> (%{sc['all_win_rate']:.1f} | {sc['all_total']} islem)\n"
+        f" <b>Genel Net R / Kar:</b> <code>{cum_r_prefix}{sc['all_net_r']:.2f} R</code> | <code>{cum_pnl_prefix}{sc['all_net_pnl']:.2f} USD</code>\n"
+        f"-------------------\n"
+        f"<i>Stigma Quant Engine v5.0 - Live Execution Monitor</i>"
     )
     return msg
+
+
+def _stigma_hist_month_trt(item: dict[str, Any]) -> str:
+    raw = str(item.get("exit_time") or item.get("time") or item.get("entry_time") or "").strip()
+    if not raw:
+        return ""
+    try:
+        txt = raw.replace("Z", "+00:00").replace(" ", "T")
+        dt = datetime.fromisoformat(txt)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(_TRT_TZ).strftime("%Y-%m")
+    except Exception:
+        return raw[:7]
+
+
+def compute_monthly_and_alltime_stats(stats: dict[str, Any], target_month: str | None = None) -> dict[str, Any]:
+    """Compute monthly (reset 1st of month in TRT) and all-time Stigma counters without deleting history."""
+    if target_month is None:
+        target_month = datetime.now(_TRT_TZ).strftime("%Y-%m")
+
+    history = stats.get("history") or []
+    m_tp = m_sl = m_be = 0
+    m_net_r = 0.0
+    m_net_pnl = 0.0
+
+    for item in history:
+        if _stigma_hist_month_trt(item) != target_month:
+            continue
+        net_r = float(item.get("net_r", 0.0))
+        gross_r = float(item.get("gross_r", net_r))
+        net_pnl = float(item.get("net_pnl", 0.0))
+        reason = str(item.get("exit_reason", "")).lower()
+        if "tp2" in reason or "runner" in reason or net_r > 0.05:
+            m_tp += 1
+        elif "breakeven" in reason or abs(gross_r) <= 0.05:
+            m_be += 1
+        elif ("stop" in reason and "time_stop" not in reason and "trailing" not in reason) or net_r < -0.05:
+            m_sl += 1
+        else:
+            m_be += 1
+        m_net_r += net_r
+        m_net_pnl += net_pnl
+
+    m_tot = m_tp + m_sl + m_be
+    m_wr = round((m_tp / m_tot * 100.0), 1) if m_tot > 0 else 0.0
+
+    all_tp = int(stats.get("tp_count", 0))
+    all_sl = int(stats.get("sl_count", 0))
+    all_be = int(stats.get("breakeven_count", 0))
+    all_tot = int(stats.get("total_trades", all_tp + all_sl + all_be))
+    all_wr = float(stats.get("win_rate", (all_tp / all_tot * 100.0) if all_tot > 0 else 0.0))
+
+    return {
+        "month": target_month,
+        "month_total": m_tot,
+        "month_tp": m_tp,
+        "month_sl": m_sl,
+        "month_be": m_be,
+        "month_win_rate": m_wr,
+        "month_net_r": round(m_net_r, 2),
+        "month_net_pnl": round(m_net_pnl, 2),
+        "all_total": all_tot,
+        "all_tp": all_tp,
+        "all_sl": all_sl,
+        "all_be": all_be,
+        "all_win_rate": round(all_wr, 1),
+        "all_net_r": round(float(stats.get("cumulative_net_r", 0.0)), 2),
+        "all_net_pnl": round(float(stats.get("cumulative_net_pnl", 0.0)), 2),
+    }
 
 
 def send_telegram_message(
@@ -458,20 +527,35 @@ class LivePerformanceTracker:
 
         # Compact history record
         hist_entry = {
+            "signal_id": trade.get("signal_id"),
+            "source": trade.get("source"),
             "symbol": trade.get("symbol"),
             "tf": trade.get("timeframe"),
+            "strategy_mode": trade.get("strategy_mode"),
+            "macro_mode": trade.get("macro_mode"),
             "side": trade.get("side"),
+            "signal_time": trade.get("signal_time"),
+            "entry_time": trade.get("entry_time"),
             "entry": trade.get("entry"),
             "exit": trade.get("exit"),
             "net_pnl": round(net_pnl, 2),
             "gross_r": round(gross_r, 2),
             "net_r": round(net_r, 2),
+            "units": trade.get("units"),
+            "cost_proxy_price": trade.get("cost_price"),
+            "cost_basis": "CONFIGURED_SPREAD_COMMISSION_SLIPPAGE_PROXY",
+            "actual_broker_fill": False,
+            "actual_commission_usd": None,
+            "actual_swap_usd": None,
+            "exit_time": trade.get("exit_time"),
             "exit_reason": trade.get("exit_reason"),
             "time": trade.get("exit_time", str(time.strftime("%Y-%m-%d %H:%M:%S"))),
         }
+        hist_entry["schema_version"] = 2
         self.stats["history"].append(hist_entry)
-        if len(self.stats["history"]) > 500:
-            self.stats["history"] = self.stats["history"][-500:]
+        # Keep the full closed-trade history. Forward cohorts can take months
+        # to reach a useful sample; truncating at 500 would erase their early
+        # trades before review. The history is small JSON and remains local.
 
         self.save()
         return self.get_stats()

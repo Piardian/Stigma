@@ -1,0 +1,10 @@
+id,severity,category,title,evidence_file,line_or_metric,status
+CF-01,CRITICAL,WHITELIST_GOVERNANCE,68 whitelist entries include 52 with 0 OOS trades and 59 with <=0 OOS PnL,reports/whitelist.json,52/68 zero_oos_trades; 59/68 nonpos_oos_pnl,OPEN
+CF-02,CRITICAL,WHITELIST_CODE,generate_expanded_whitelist.py unconditionally sets status=WHITELISTED for all 68 specs,scripts/generate_expanded_whitelist.py,L62-L119,OPEN
+CF-03,HIGH,SCANNER_GOVERNANCE,run_pipeline.py scans all 68 whitelist entries without OOS/evidence gating,run_pipeline.py,L90-L104,OPEN
+CF-04,HIGH,STATISTICAL_RIGOR,No bootstrap CI or multiple-testing correction across 56 walk-forward combinations,reports/walk_forward_matrix.json,56 combinations; 0 CI/FDR fields,OPEN
+CF-05,HIGH,SCHEMA_BUG,avg_r field in whitelist.json is 0.0 while expectancy holds the non-zero value,scripts/generate_expanded_whitelist.py,L99-L100,OPEN
+CF-06,MEDIUM,CODE_COMMENT_MISMATCH,H1 min_oos_trades comment says >=8 while code enforces 6,run_matrix.py,L261 vs L280 & L389,OPEN
+CF-07,MEDIUM,REPO_SYNC,Local repo is 3 commits ahead of origin/main with 11 modified tracked files and 7 untracked files,git status -sb,HEAD ededc638 vs origin/main 1feb60a1,OPEN
+CF-08,MEDIUM,MISSING_ARTIFACTS,Phase 2E generalization and Trawma-06 comparison files not found in StigmaProject,C:\Users\piard\Desktop\StigmaProject,No Phase 2E/Trawma-06 source files,OPEN
+CF-09,LOW,TEST_ENVIRONMENT,pytest hits 21 PermissionError setup errors on Windows Temp tmp_path,tests/test_stigma_quant.py,45 passed / 21 errors,OPEN

@@ -1,0 +1,2 @@
+trade_id,signal_id,symbol,tf,strategy_mode,macro_mode,side,entry_time,exit_time,entry,exit,gross_r,net_r,net_pnl,exit_reason,schema_version
+OU_H1_0001,HYP-STIGMA-OU-H1-001,GBPCHF,H1,OU_ONLY,Autonomous,SHORT,2026-12-10 12:00:00+00:00,2026-12-10 19:00:00+00:00,1.11794,1.11741,10.0,2.33,1.098418277679813,0.23286467486816007,0.1098418277679813,0.00028000000000000003,time_stop,2,2e04a93b24ff529d,8b78792ae1791e78
