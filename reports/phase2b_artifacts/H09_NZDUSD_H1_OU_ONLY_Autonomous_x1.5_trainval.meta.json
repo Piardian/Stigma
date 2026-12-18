@@ -1,0 +1,13 @@
+{
+  "hypothesis_id": "H09",
+  "arm": "NZDUSD_H1_OU_ONLY_Autonomous",
+  "strategy_id": "LOCAL_FROZEN:NZDUSD:H1:OU_ONLY:Autonomous:stigma-phase1-v1@59e7cb6361e0",
+  "config_hash": "59e7cb6361e029d33ab497c4d761ee98f0e71a4d45b181732af691af48e4cf7a",
+  "cost_mult": 1.5,
+  "full_series": false,
+  "bars_loaded": 19804,
+  "trades_total": 23,
+  "funnel": null,
+  "elapsed_sec": 0.0,
+  "csv_path": "C:\\Users\\piard\\Documents\\antigravity\\calm-mendeleev\\stigma-phase1\\reports\\phase2b_artifacts\\H09_NZDUSD_H1_OU_ONLY_Autonomous_x1.5_trainval.csv"
+}

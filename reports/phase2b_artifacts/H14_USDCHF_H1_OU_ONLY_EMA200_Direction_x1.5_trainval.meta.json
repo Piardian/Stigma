@@ -1,0 +1,28 @@
+{
+  "hypothesis_id": "H14",
+  "arm": "USDCHF_H1_OU_ONLY_EMA200_Direction",
+  "strategy_id": "LOCAL_FROZEN:USDCHF:H1:OU_ONLY:EMA200_Direction:stigma-phase1-v1@59e7cb6361e0",
+  "config_hash": "59e7cb6361e029d33ab497c4d761ee98f0e71a4d45b181732af691af48e4cf7a",
+  "cost_mult": 1.5,
+  "full_series": false,
+  "bars_loaded": 19803,
+  "trades_total": 20,
+  "funnel": {
+    "bars_evaluated": 19538,
+    "veto_session_hours": 8120,
+    "veto_random_walk": 759,
+    "regime_ou_mr_bars": 12787,
+    "regime_kalman_mom_bars": 3867,
+    "passed_ou_halflife": 10730,
+    "passed_yz_vol": 3867,
+    "passed_zscore_setup": 304,
+    "passed_turn_and_candle": 304,
+    "rejected_high_cost_to_sl": 284,
+    "rejected_low_rr": 0,
+    "macro_no_data_bars": 0,
+    "macro_unknown_bars": 0,
+    "trades_opened": 20
+  },
+  "elapsed_sec": 391.5,
+  "csv_path": "C:\\Users\\piard\\Documents\\antigravity\\calm-mendeleev\\stigma-phase1\\reports\\phase2b_artifacts\\H14_USDCHF_H1_OU_ONLY_EMA200_Direction_x1.5_trainval.csv"
+}

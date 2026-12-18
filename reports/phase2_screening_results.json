@@ -1,0 +1,419 @@
+{
+  "run_info": [
+    {
+      "arm": "NAS100_M15_OU_ONLY_Autonomous",
+      "mult": 1.0,
+      "full": false,
+      "trades": 267,
+      "secs": 1231,
+      "config_hash": "59e7cb6361e029d33ab497c4d761ee98f0e71a4d45b181732af691af48e4cf7a",
+      "path": "C:\\Users\\piard\\Documents\\antigravity\\calm-mendeleev\\stigma-phase1\\reports\\phase2_artifacts\\NAS100_M15_OU_ONLY_Autonomous_x1.0_trainval.csv"
+    },
+    {
+      "arm": "NAS100_M15_OU_ONLY_EMA200_Direction",
+      "mult": 1.0,
+      "full": false,
+      "trades": 116,
+      "secs": 1240,
+      "config_hash": "59e7cb6361e029d33ab497c4d761ee98f0e71a4d45b181732af691af48e4cf7a",
+      "path": "C:\\Users\\piard\\Documents\\antigravity\\calm-mendeleev\\stigma-phase1\\reports\\phase2_artifacts\\NAS100_M15_OU_ONLY_EMA200_Direction_x1.0_trainval.csv"
+    },
+    {
+      "arm": "USDJPY_H1_OU_ONLY_Autonomous",
+      "mult": 1.0,
+      "full": false,
+      "trades": 25,
+      "secs": 388,
+      "config_hash": "59e7cb6361e029d33ab497c4d761ee98f0e71a4d45b181732af691af48e4cf7a",
+      "path": "C:\\Users\\piard\\Documents\\antigravity\\calm-mendeleev\\stigma-phase1\\reports\\phase2_artifacts\\USDJPY_H1_OU_ONLY_Autonomous_x1.0_trainval.csv"
+    },
+    {
+      "arm": "USDJPY_H1_OU_ONLY_EMA200_Direction",
+      "mult": 1.0,
+      "full": false,
+      "trades": 17,
+      "secs": 391,
+      "config_hash": "59e7cb6361e029d33ab497c4d761ee98f0e71a4d45b181732af691af48e4cf7a",
+      "path": "C:\\Users\\piard\\Documents\\antigravity\\calm-mendeleev\\stigma-phase1\\reports\\phase2_artifacts\\USDJPY_H1_OU_ONLY_EMA200_Direction_x1.0_trainval.csv"
+    },
+    {
+      "arm": "BTCUSDT_H1_OU_ONLY_Autonomous",
+      "mult": 1.0,
+      "full": false,
+      "trades": 59,
+      "secs": 887,
+      "config_hash": "59e7cb6361e029d33ab497c4d761ee98f0e71a4d45b181732af691af48e4cf7a",
+      "path": "C:\\Users\\piard\\Documents\\antigravity\\calm-mendeleev\\stigma-phase1\\reports\\phase2_artifacts\\BTCUSDT_H1_OU_ONLY_Autonomous_x1.0_trainval.csv"
+    },
+    {
+      "arm": "BTCUSDT_H1_OU_ONLY_EMA200_Direction",
+      "mult": 1.0,
+      "full": false,
+      "trades": 24,
+      "secs": 891,
+      "config_hash": "59e7cb6361e029d33ab497c4d761ee98f0e71a4d45b181732af691af48e4cf7a",
+      "path": "C:\\Users\\piard\\Documents\\antigravity\\calm-mendeleev\\stigma-phase1\\reports\\phase2_artifacts\\BTCUSDT_H1_OU_ONLY_EMA200_Direction_x1.0_trainval.csv"
+    }
+  ],
+  "arms": [
+    {
+      "arm": "NAS100_M15_OU_ONLY_Autonomous",
+      "train": {
+        "trades": 204,
+        "expectancy_r": -0.07217849787630368,
+        "net_pnl": -14.72441356676595,
+        "gross_r_sum": 6.854395492387895,
+        "net_pnl_currency": -1472.4413566765952,
+        "profit_factor": 0.8724868766935631,
+        "win_rate": 0.46078431372549017,
+        "avg_win_r": 1.071801037973019,
+        "avg_loss_r": -1.049761010329361,
+        "max_drawdown_r": 29.028542471930074,
+        "max_drawdown_pct": 0.29028542471930074,
+        "sharpe_per_trade_annualised": -0.5811493533778939,
+        "ci95_expectancy": [
+          -0.2242837106523177,
+          0.07965409110963204
+        ],
+        "p_one_sided_expectancy_gt0": 0.8181181881811819
+      },
+      "val": {
+        "trades": 63,
+        "expectancy_r": 0.069399783058691,
+        "net_pnl": 4.372186332697533,
+        "gross_r_sum": 9.928858245376693,
+        "net_pnl_currency": 437.2186332697536,
+        "profit_factor": 1.1437120845067348,
+        "win_rate": 0.5396825396825397,
+        "avg_win_r": 1.0233947068921392,
+        "avg_loss_r": -1.0490770241943173,
+        "max_drawdown_r": 10.292420369739197,
+        "max_drawdown_pct": 0.10292420369739197,
+        "sharpe_per_trade_annualised": 0.5519760559932997,
+        "ci95_expectancy": [
+          -0.20659862711515017,
+          0.34566999869630016
+        ],
+        "p_one_sided_expectancy_gt0": 0.31216878312168783
+      },
+      "verdict": {
+        "selection_status": "REJECTED",
+        "used_splits": [
+          "train",
+          "val"
+        ],
+        "oos_inspected_for_selection": false,
+        "full_inspected_for_selection": false,
+        "reasons": [
+          "NON_POSITIVE_TRAIN_PNL(-14.7244)",
+          "LOW_TRAIN_PF(0.872<1.050)"
+        ],
+        "train_trades": 204,
+        "val_trades": 63,
+        "train_net_pnl": -14.72441356676595,
+        "val_net_pnl": 4.372186332697533,
+        "train_pf": 0.8724868766935631,
+        "val_pf": 1.1437120845067348,
+        "val_max_dd_pct": 0.10292420369739197
+      }
+    },
+    {
+      "arm": "NAS100_M15_OU_ONLY_EMA200_Direction",
+      "train": {
+        "trades": 85,
+        "expectancy_r": -0.02887324132344473,
+        "net_pnl": -2.454225512492802,
+        "gross_r_sum": 6.947736232868398,
+        "net_pnl_currency": -245.4225512492805,
+        "profit_factor": 0.9440598816084382,
+        "win_rate": 0.49411764705882355,
+        "avg_win_r": 0.9861462720285594,
+        "avg_loss_r": -1.0202876497137738,
+        "max_drawdown_r": 13.751404108085165,
+        "max_drawdown_pct": 0.13751404108085166,
+        "sharpe_per_trade_annualised": -0.15693791336753407,
+        "ci95_expectancy": [
+          -0.2560174726829747,
+          0.19762823988250017
+        ],
+        "p_one_sided_expectancy_gt0": 0.6035396460353964
+      },
+      "val": {
+        "trades": 31,
+        "expectancy_r": 0.17849893837923628,
+        "net_pnl": 5.533467089756325,
+        "gross_r_sum": 8.417140751958717,
+        "net_pnl_currency": 553.3467089756326,
+        "profit_factor": 1.3899805746787064,
+        "win_rate": 0.5806451612903226,
+        "avg_win_r": 1.095697276677311,
+        "avg_loss_r": -1.0914679915719443,
+        "max_drawdown_r": 4.823598875536237,
+        "max_drawdown_pct": 0.04823598875536237,
+        "sharpe_per_trade_annualised": 0.9516751725801061,
+        "ci95_expectancy": [
+          -0.23670777280920188,
+          0.5701623184130484
+        ],
+        "p_one_sided_expectancy_gt0": 0.1974802519748025
+      },
+      "verdict": {
+        "selection_status": "REJECTED",
+        "used_splits": [
+          "train",
+          "val"
+        ],
+        "oos_inspected_for_selection": false,
+        "full_inspected_for_selection": false,
+        "reasons": [
+          "NON_POSITIVE_TRAIN_PNL(-2.4542)",
+          "LOW_TRAIN_PF(0.944<1.050)"
+        ],
+        "train_trades": 85,
+        "val_trades": 31,
+        "train_net_pnl": -2.454225512492802,
+        "val_net_pnl": 5.533467089756325,
+        "train_pf": 0.9440598816084382,
+        "val_pf": 1.3899805746787064,
+        "val_max_dd_pct": 0.04823598875536237
+      }
+    },
+    {
+      "arm": "USDJPY_H1_OU_ONLY_Autonomous",
+      "train": {
+        "trades": 24,
+        "expectancy_r": 0.47494353307898324,
+        "net_pnl": 11.398644793895597,
+        "gross_r_sum": 12.770349265642523,
+        "net_pnl_currency": 49.110299999999995,
+        "profit_factor": 3.58021837029022,
+        "win_rate": 0.75,
+        "avg_win_r": 0.8786861254634336,
+        "avg_loss_r": -0.7362842440743681,
+        "max_drawdown_r": 2.0316873811046907,
+        "max_drawdown_pct": 0.020316873811046906,
+        "sharpe_per_trade_annualised": 1.8092258910625543,
+        "ci95_expectancy": [
+          0.1246019033552238,
+          0.8262908695051706
+        ],
+        "p_one_sided_expectancy_gt0": 0.004299570042995701
+      },
+      "val": {
+        "trades": 1,
+        "expectancy_r": 0.5235066941297875,
+        "net_pnl": 0.5235066941297875,
+        "gross_r_sum": 0.5750000000000256,
+        "net_pnl_currency": 2.0333000000000427,
+        "profit_factor": Infinity,
+        "win_rate": 1.0,
+        "avg_win_r": 0.5235066941297875,
+        "avg_loss_r": 0.0,
+        "max_drawdown_r": 0.0,
+        "max_drawdown_pct": 0.0,
+        "sharpe_per_trade_annualised": 0.0
+      },
+      "verdict": {
+        "selection_status": "INCONCLUSIVE",
+        "used_splits": [
+          "train",
+          "val"
+        ],
+        "oos_inspected_for_selection": false,
+        "full_inspected_for_selection": false,
+        "reasons": [
+          "INSUFFICIENT_VAL_TRADES(1<4)"
+        ],
+        "train_trades": 24,
+        "val_trades": 1,
+        "train_net_pnl": 11.398644793895597,
+        "val_net_pnl": 0.5235066941297875,
+        "train_pf": 3.58021837029022,
+        "val_pf": Infinity,
+        "val_max_dd_pct": 0.0
+      }
+    },
+    {
+      "arm": "USDJPY_H1_OU_ONLY_EMA200_Direction",
+      "train": {
+        "trades": 16,
+        "expectancy_r": 0.417285893347361,
+        "net_pnl": 6.676574293557776,
+        "gross_r_sum": 7.6551524347956,
+        "net_pnl_currency": 30.733624999999947,
+        "profit_factor": 3.480953990684172,
+        "win_rate": 0.8125,
+        "avg_win_r": 0.7205927799897581,
+        "avg_loss_r": -0.8970439487696934,
+        "max_drawdown_r": 1.0925925925926012,
+        "max_drawdown_pct": 0.010925925925926012,
+        "sharpe_per_trade_annualised": 1.498273618110037,
+        "ci95_expectancy": [
+          0.01950904357108717,
+          0.8061053894361783
+        ],
+        "p_one_sided_expectancy_gt0": 0.0201979802019798
+      },
+      "val": {
+        "trades": 1,
+        "expectancy_r": 0.5235066941297875,
+        "net_pnl": 0.5235066941297875,
+        "gross_r_sum": 0.5750000000000256,
+        "net_pnl_currency": 2.0333000000000427,
+        "profit_factor": Infinity,
+        "win_rate": 1.0,
+        "avg_win_r": 0.5235066941297875,
+        "avg_loss_r": 0.0,
+        "max_drawdown_r": 0.0,
+        "max_drawdown_pct": 0.0,
+        "sharpe_per_trade_annualised": 0.0
+      },
+      "verdict": {
+        "selection_status": "INCONCLUSIVE",
+        "used_splits": [
+          "train",
+          "val"
+        ],
+        "oos_inspected_for_selection": false,
+        "full_inspected_for_selection": false,
+        "reasons": [
+          "INSUFFICIENT_VAL_TRADES(1<4)"
+        ],
+        "train_trades": 16,
+        "val_trades": 1,
+        "train_net_pnl": 6.676574293557776,
+        "val_net_pnl": 0.5235066941297875,
+        "train_pf": 3.480953990684172,
+        "val_pf": Infinity,
+        "val_max_dd_pct": 0.0
+      }
+    },
+    {
+      "arm": "BTCUSDT_H1_OU_ONLY_Autonomous",
+      "train": {
+        "trades": 37,
+        "expectancy_r": -0.15795528659360636,
+        "net_pnl": -5.844345603963435,
+        "gross_r_sum": -0.7076142971822368,
+        "net_pnl_currency": -584.4345603963434,
+        "profit_factor": 0.7100325900913567,
+        "win_rate": 0.35135135135135137,
+        "avg_win_r": 1.1008334848809338,
+        "avg_loss_r": -0.8397992044756489,
+        "max_drawdown_r": 10.952682633927312,
+        "max_drawdown_pct": 0.10952682633927312,
+        "sharpe_per_trade_annualised": -0.46604340835191305,
+        "ci95_expectancy": [
+          -0.4834513733462157,
+          0.18902479418220677
+        ],
+        "p_one_sided_expectancy_gt0": 0.822017798220178
+      },
+      "val": {
+        "trades": 22,
+        "expectancy_r": -0.4495803620203649,
+        "net_pnl": -9.890767964448028,
+        "gross_r_sum": -8.39640359214177,
+        "net_pnl_currency": -989.0767964448028,
+        "profit_factor": 0.33091651139157646,
+        "win_rate": 0.2727272727272727,
+        "avg_win_r": 0.8152989588255047,
+        "avg_loss_r": -0.923910107337566,
+        "max_drawdown_r": 9.89076796444803,
+        "max_drawdown_pct": 0.0989076796444803,
+        "sharpe_per_trade_annualised": -2.117987665206588,
+        "ci95_expectancy": [
+          -0.7844403273347098,
+          -0.07090945556615447
+        ],
+        "p_one_sided_expectancy_gt0": 0.9907009299070093
+      },
+      "verdict": {
+        "selection_status": "REJECTED",
+        "used_splits": [
+          "train",
+          "val"
+        ],
+        "oos_inspected_for_selection": false,
+        "full_inspected_for_selection": false,
+        "reasons": [
+          "NON_POSITIVE_TRAIN_PNL(-5.8443)",
+          "LOW_TRAIN_PF(0.710<1.050)",
+          "NON_POSITIVE_VAL_PNL(-9.8908)",
+          "LOW_VAL_PF(0.331<1.050)"
+        ],
+        "train_trades": 37,
+        "val_trades": 22,
+        "train_net_pnl": -5.844345603963435,
+        "val_net_pnl": -9.890767964448028,
+        "train_pf": 0.7100325900913567,
+        "val_pf": 0.33091651139157646,
+        "val_max_dd_pct": 0.0989076796444803
+      }
+    },
+    {
+      "arm": "BTCUSDT_H1_OU_ONLY_EMA200_Direction",
+      "train": {
+        "trades": 15,
+        "expectancy_r": -0.12581699329710044,
+        "net_pnl": -1.8872548994565066,
+        "gross_r_sum": 0.3418057615125416,
+        "net_pnl_currency": -188.72548994565065,
+        "profit_factor": 0.7674571552504444,
+        "win_rate": 0.4,
+        "avg_win_r": 1.0380791533485947,
+        "avg_loss_r": -0.901747757727564,
+        "max_drawdown_r": 6.747379807808763,
+        "max_drawdown_pct": 0.06747379807808762,
+        "sharpe_per_trade_annualised": -0.247735357937568,
+        "ci95_expectancy": [
+          -0.6317250335444557,
+          0.42071497996766755
+        ],
+        "p_one_sided_expectancy_gt0": 0.68003199680032
+      },
+      "val": {
+        "trades": 9,
+        "expectancy_r": -0.5274603674722784,
+        "net_pnl": -4.747143307250505,
+        "gross_r_sum": -3.9838383076319484,
+        "net_pnl_currency": -474.7143307250505,
+        "profit_factor": 0.2980423408136451,
+        "win_rate": 0.2222222222222222,
+        "avg_win_r": 1.0077884933335821,
+        "avg_loss_r": -0.9661028991310957,
+        "max_drawdown_r": 5.0855198495795,
+        "max_drawdown_pct": 0.050855198495795,
+        "sharpe_per_trade_annualised": -1.6889220272111094,
+        "ci95_expectancy": [
+          -1.0619599138435885,
+          0.12047096730472391
+        ],
+        "p_one_sided_expectancy_gt0": 0.9491050894910509
+      },
+      "verdict": {
+        "selection_status": "REJECTED",
+        "used_splits": [
+          "train",
+          "val"
+        ],
+        "oos_inspected_for_selection": false,
+        "full_inspected_for_selection": false,
+        "reasons": [
+          "NON_POSITIVE_TRAIN_PNL(-1.8873)",
+          "LOW_TRAIN_PF(0.767<1.050)",
+          "NON_POSITIVE_VAL_PNL(-4.7471)",
+          "LOW_VAL_PF(0.298<1.050)"
+        ],
+        "train_trades": 15,
+        "val_trades": 9,
+        "train_net_pnl": -1.8872548994565066,
+        "val_net_pnl": -4.747143307250505,
+        "train_pf": 0.7674571552504444,
+        "val_pf": 0.2980423408136451,
+        "val_max_dd_pct": 0.050855198495795
+      }
+    }
+  ],
+  "locked": []
+}

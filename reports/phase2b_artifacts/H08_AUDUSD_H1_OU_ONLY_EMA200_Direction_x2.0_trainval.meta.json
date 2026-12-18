@@ -1,0 +1,13 @@
+{
+  "hypothesis_id": "H08",
+  "arm": "AUDUSD_H1_OU_ONLY_EMA200_Direction",
+  "strategy_id": "LOCAL_FROZEN:AUDUSD:H1:OU_ONLY:EMA200_Direction:stigma-phase1-v1@59e7cb6361e0",
+  "config_hash": "59e7cb6361e029d33ab497c4d761ee98f0e71a4d45b181732af691af48e4cf7a",
+  "cost_mult": 2.0,
+  "full_series": false,
+  "bars_loaded": 19803,
+  "trades_total": 13,
+  "funnel": null,
+  "elapsed_sec": 0.0,
+  "csv_path": "C:\\Users\\piard\\Documents\\antigravity\\calm-mendeleev\\stigma-phase1\\reports\\phase2b_artifacts\\H08_AUDUSD_H1_OU_ONLY_EMA200_Direction_x2.0_trainval.csv"
+}

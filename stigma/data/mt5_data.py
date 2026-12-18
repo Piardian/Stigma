@@ -83,6 +83,13 @@ def resolve_broker_symbol(mt5, symbol: str) -> str:
     ]
     if symbol == "NAS100":
         candidates.extend(["US100", "USTEC", "US100.cash", "NAS100.cash", "USTEC.cash", "NDX"])
+    if symbol == "DAX40":
+        # Verified on MetaQuotes-Demo: DE40 is "Germany 40 Index".
+        # Never fuzzy-match "DAX" because that names an unrelated ETF here.
+        candidates.extend(["DE40"])
+    if symbol == "SP500":
+        # Verified on MetaQuotes-Demo: US500 is "US SPX 500 Index".
+        candidates.extend(["US500"])
 
     for cand in candidates:
         if mt5.symbol_info(cand) is not None:
@@ -131,6 +138,8 @@ def fetch_mt5(
         if not mt5.symbol_select(broker_symbol, True):
             raise RuntimeError(f"Failed to select symbol '{broker_symbol}' in Market Watch: {mt5.last_error()}")
 
+        account = mt5.account_info()
+        server = getattr(account, "server", "") or ""
         offset = observed_offset_seconds(mt5)
         rates = mt5.copy_rates_from_pos(broker_symbol, mapping[tf_upper], 1, bars)
         actual_bars = len(rates) if rates is not None else 0
@@ -146,7 +155,7 @@ def fetch_mt5(
         df = pd.DataFrame(rates)
         df["time"] = pd.to_datetime(df["time"], unit="s", utc=True)
         df = df.set_index("time").sort_index()
-        df = normalize_reported_frame(df, offset)
+        df = normalize_reported_frame(df, offset, server=server)
 
         # Deduplicate timestamps if any
         if df.index.has_duplicates:

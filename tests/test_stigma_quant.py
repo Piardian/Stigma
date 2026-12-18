@@ -111,7 +111,7 @@ def test_scanner_paper_and_backtest_end_to_end_parity(tmp_path, monkeypatch, sid
                       'gap_tp2':3.,'time_stop':0.,'time_stop_24':0.,'tp1_time_stop':.75}[case]
     assert expected['return_r'] == expected_gross - .05
     whitelist=tmp_path/'whitelist.json'
-    whitelist.write_text(json.dumps({'whitelisted_strategies':[dict(source='BINANCE', symbol='BTCUSDT',timeframe='H1',strategy_mode='OU_ONLY',mode='Autonomous',cost_parameters={'commission':.05})]}))
+    whitelist.write_text(json.dumps({'whitelisted_strategies':[dict(source='BINANCE', symbol='BTCUSDT',timeframe='H1',strategy_mode='OU_ONLY',mode='Autonomous',lifecycle_status='FORWARD_CANDIDATE',cost_parameters={'commission':.05})]}))
     perf = LivePerformanceTracker(tmp_path/'perf.json')
     tracker = LivePositionTracker(tmp_path/'positions.json', perf)
     recorded = []
@@ -189,30 +189,34 @@ def test_scanner_catchup_preserves_each_full_window(tmp_path, monkeypatch):
     monkeypatch.setattr(pipeline,'evaluate_live_entry',decision)
     tracker=LivePositionTracker(tmp_path/'pos.json',LivePerformanceTracker(tmp_path/'perf.json'))
     wl=tmp_path/'wl.json'
-    wl.write_text(json.dumps({'whitelisted_strategies':[dict(source='BINANCE',symbol='BTCUSDT',timeframe='H1',strategy_mode='OU_ONLY',mode='Autonomous')]}))
+    wl.write_text(json.dumps({'whitelisted_strategies':[dict(source='BINANCE',symbol='BTCUSDT',timeframe='H1',strategy_mode='OU_ONLY',mode='Autonomous',lifecycle_status='FORWARD_CANDIDATE')]}))
     pipeline.scan_whitelisted_strategies(wl,position_tracker=tracker,send_alerts=False,verbose=False)
     end=503
     pipeline.scan_whitelisted_strategies(wl,position_tracker=tracker,send_alerts=False,verbose=False)
     assert requested==[350,350,352]
     assert lengths==[350,351,352]  # public decision function truncates to 350
     assert tracker.perf_tracker.stats['total_trades']==1
-    assert tracker.last_evaluated('BTCUSDT','OU_ONLY')==str(df.index[502])
+    assert tracker.last_evaluated(dict(source='BINANCE',symbol='BTCUSDT',timeframe='H1',strategy_mode='OU_ONLY',mode='Autonomous'))==str(df.index[502])
 
 
 def test_pending_intent_is_not_exported_as_an_open_position(tmp_path):
     from stigma.execution_notifier import LivePositionTracker, LivePerformanceTracker
+    from stigma.strategy_identity import is_canonical_strategy_id
     tracker=LivePositionTracker(tmp_path/'pos.json',LivePerformanceTracker(tmp_path/'perf.json'))
     signal={**_forced_decision(_parity_fixture(150))['signal'],'symbol':'BTCUSDT',
             'strategy_mode':'OU_ONLY','bar_time':str(_parity_fixture(150).index[-1])}
-    tracker.queue_position(signal)
+    queued=tracker.queue_position(signal)
+    strat_id=queued['strategy_id']
+    assert is_canonical_strategy_id(strat_id)
     assert json.loads((tmp_path/'pos.json').read_text())=={}
     restarted=LivePositionTracker(tmp_path/'pos.json',tracker.perf_tracker)
-    assert restarted.has_position('BTCUSDT','OU_ONLY')
+    tfk=queued.get('timeframe','M15')
+    assert restarted.has_position('BTCUSDT','OU_ONLY',timeframe=tfk)
     candle=dict(open=103.,high=103.5,low=102.5,close=103.,time='2025-01-07 06:00:00+00:00')
-    restarted.update_candle('BTCUSDT','OU_ONLY',candle)
+    restarted.update_candle('BTCUSDT','OU_ONLY',candle,timeframe=tfk)
     opened=json.loads((tmp_path/'pos.json').read_text())
-    assert opened['BTCUSDT:OU_ONLY']['entry']==103.
-    assert opened['BTCUSDT:OU_ONLY']['status']=='OPEN'
+    assert opened[strat_id]['entry']==103.
+    assert opened[strat_id]['status']=='OPEN'
     assert json.loads((tmp_path/'pos.pending.json').read_text())=={}
 
 # =====================================================================
@@ -1004,22 +1008,22 @@ def test_live_position_tracker_tp_scale_out_lifecycle():
             "bar_time": "2026-10-20 08:00:00",
         }
         pos = tracker.open_position(signal, units=1.0, cost_price=0.05)
-        assert tracker.has_position("USDJPY", "MOM_ONLY") is True
+        assert tracker.has_position("USDJPY", "MOM_ONLY", macro_mode="Begonya_Macro") is True
 
         # Bar 1: Price reaches TP1 (High = 101.50)
         candle1 = {"open": 100.2, "high": 101.50, "low": 100.1, "close": 101.2, "time": "2026-10-20 08:15:00"}
-        closed1, stats1 = tracker.update_candle("USDJPY", "MOM_ONLY", candle1, kalman_level=100.5, atr=0.5)
+        closed1, stats1 = tracker.update_candle("USDJPY", "MOM_ONLY", candle1, kalman_level=100.5, atr=0.5, macro_mode="Begonya_Macro")
         assert closed1 is None  # Position still open (50% remaining)
-        pos_updated = tracker.get_position("USDJPY", "MOM_ONLY")
+        pos_updated = tracker.get_position("USDJPY", "MOM_ONLY", macro_mode="Begonya_Macro")
         assert pos_updated["tp1_hit"] is True
         assert pos_updated["tp1_exit_price"] == 101.35
         assert pos_updated["stop_loss"] == 100.0  # Trailed to breakeven
 
         # Bar 2: Price reaches TP2 (High = 102.80) -> Position closes completely
         candle2 = {"open": 101.3, "high": 102.80, "low": 101.0, "close": 102.7, "time": "2026-10-20 08:30:00"}
-        closed2, stats2 = tracker.update_candle("USDJPY", "MOM_ONLY", candle2, kalman_level=101.0, atr=0.5)
+        closed2, stats2 = tracker.update_candle("USDJPY", "MOM_ONLY", candle2, kalman_level=101.0, atr=0.5, macro_mode="Begonya_Macro")
         assert closed2 is not None
-        assert tracker.has_position("USDJPY", "MOM_ONLY") is False
+        assert tracker.has_position("USDJPY", "MOM_ONLY", macro_mode="Begonya_Macro") is False
         assert closed2["exit_reason"] == "tp2"
         # Gross = 0.5 * (101.35 - 100) + 0.5 * (102.60 - 100) = 0.5 * 1.35 + 0.5 * 2.60 = 0.675 + 1.30 = 1.975
         assert closed2["gross_pnl_unit"] == pytest.approx(1.975)
@@ -1100,31 +1104,31 @@ def test_live_position_tracker_runner_lifecycle():
             "bar_time": "2026-11-10 10:00:00",
         }
         tracker.open_position(signal, units=1.0, cost_price=10.0)
-        assert tracker.has_position("BTCUSDT", "MOM_ONLY") is True
+        assert tracker.has_position("BTCUSDT", "MOM_ONLY", timeframe="H1") is True
 
         # Bar 1: Hits TP1 at 81000 -> 50% scale out, stop moved to breakeven (80000)
         candle1 = {"open": 80100.0, "high": 81200.0, "low": 80050.0, "close": 81100.0, "time": "2026-11-10 11:00:00"}
-        closed1, stats1 = tracker.update_candle("BTCUSDT", "MOM_ONLY", candle1, kalman_level=80500.0, atr=500.0)
+        closed1, stats1 = tracker.update_candle("BTCUSDT", "MOM_ONLY", candle1, kalman_level=80500.0, atr=500.0, timeframe="H1")
         assert closed1 is None
-        pos = tracker.get_position("BTCUSDT", "MOM_ONLY")
+        pos = tracker.get_position("BTCUSDT", "MOM_ONLY", timeframe="H1")
         assert pos["tp1_hit"] is True
         assert pos["tp1_exit_price"] == 81000.0
         assert pos["stop_loss"] == 80000.0  # Trailed to breakeven!
 
         # Bar 2: Hits TP2 at 82500 -> 25% scale out, runner (25%) continues!
         candle2 = {"open": 81300.0, "high": 82700.0, "low": 81200.0, "close": 82600.0, "time": "2026-11-10 12:00:00"}
-        closed2, stats2 = tracker.update_candle("BTCUSDT", "MOM_ONLY", candle2, kalman_level=81500.0, atr=500.0)
+        closed2, stats2 = tracker.update_candle("BTCUSDT", "MOM_ONLY", candle2, kalman_level=81500.0, atr=500.0, timeframe="H1")
         assert closed2 is None  # Position STILL OPEN for the 25% runner!
-        pos = tracker.get_position("BTCUSDT", "MOM_ONLY")
+        pos = tracker.get_position("BTCUSDT", "MOM_ONLY", timeframe="H1")
         assert pos["tp2_hit"] is True
         assert pos["tp2_exit_price"] == 82500.0
         assert pos["stop_loss"] == 80900.0  # Trailed to 80900 (Kalman 81500 - 1.2 * 500)
 
         # Bar 3: Price pulls back and hits trailing stop at 80900
         candle3 = {"open": 82500.0, "high": 82600.0, "low": 80800.0, "close": 80900.0, "time": "2026-11-10 13:00:00"}
-        closed3, stats3 = tracker.update_candle("BTCUSDT", "MOM_ONLY", candle3, kalman_level=82000.0, atr=500.0)
+        closed3, stats3 = tracker.update_candle("BTCUSDT", "MOM_ONLY", candle3, kalman_level=82000.0, atr=500.0, timeframe="H1")
         assert closed3 is not None
-        assert tracker.has_position("BTCUSDT", "MOM_ONLY") is False
+        assert tracker.has_position("BTCUSDT", "MOM_ONLY", timeframe="H1") is False
         assert closed3["exit_reason"] == "runner_trail_stop"
         # Gross = 0.50 * 1000 (TP1) + 0.25 * 2500 (TP2) + 0.25 * (80900 - 80000) (Runner exit)
         # = 500 + 625 + 225 = 1350.0
@@ -1240,7 +1244,9 @@ def test_same_currency_exposure_limit():
         assert tracker.check_currency_limit("USDCAD", "SHORT", max_per_currency=2) == (True, None)
 
         # Once GBPUSD SHORT hits TP1 (protected at breakeven), its USD:LONG risk slot frees up!
-        tracker.active_positions["GBPUSD:MOM_ONLY"]["tp1_hit"] = True
+        gbp_pos = tracker.get_position("GBPUSD", "MOM_ONLY")
+        assert gbp_pos is not None
+        gbp_pos["tp1_hit"] = True
         assert tracker.check_currency_limit("AUDUSD", "SHORT", max_per_currency=2) == (True, None)
 
         # Crypto USDT directional cap: 2 LONG altcoins open -> 3rd LONG blocked

@@ -1,29 +1,41 @@
-"""Walk-forward test matrix runner for Stigma Quant Engine (Faz 3).
+"""Walk-forward test matrix runner for Stigma Quant Engine (Phase 1 Integrity Hardened).
 
-Evaluates 7 instruments (EURUSD, CADCHF, USDJPY, XAUUSD, NAS100, BTCUSDT, SOLUSDT)
-across M15 and H1 timeframes under:
-  - Regime Isolation: OU_ONLY (Mean Reversion) vs MOM_ONLY (Kalman Momentum)
-  - Execution Modes: Autonomous vs Begonya Macro-Anchored
-Chronological split: 60% Train, 20% Validation, 20% Untouched Out-Of-Sample.
-Enforces realistic broker costs (spread, commission, slippage), session armor, and full funnel telemetry.
+Phase 1 Integrity Rules Enforced:
+1. OOS Leakage Prevention (Defect D):
+   - Candidate selection (`select_walk_forward_candidate`) depends EXCLUSIVELY on
+     `train` (60%) and `val` (20%) metrics.
+   - `oos` (20%) and `full` (100%, which contains OOS) are NEVER used in selection gates!
+   - `oos` is evaluated strictly post-selection via `audit_locked_oos` with explicit
+     multiple-testing (`num_hypotheses_tested`) and historical OOS reuse warnings.
+   - No strategy is ever classified as `CONFIRMED_POSITIVE_EDGE` from historical matrix scans.
+2. Macro Causality & Separation (Defect C):
+   - Separates `Autonomous`, `EMA200_Direction` (internal price vs 200-EMA filter, never called
+     Begonya Macro), and `External_Begonya_Macro` (true external `macro_gate_history.jsonl`
+     evaluated under `macro_timestamp <= decision_timestamp`).
+3. Timeframe Propagation & Config Hash (Defects B & F):
+   - Explicit `timeframe` and `timeframe_minutes` passed to every split.
+   - `config_hash` recorded on every experiment and output artifact.
 """
 from __future__ import annotations
+
 import json
 import logging
-import os
 import time
 from pathlib import Path
-import numpy as np
 import pandas as pd
 
 from stigma.backtest_engine import backtest
+from stigma.config import load_research_config
 from stigma.data.binance_data import fetch_binance
 from stigma.data.mt5_data import fetch_mt5
+from stigma.macro_gate import CausalMacroTimeline
+from stigma.strategy_identity import build_strategy_identity, normalize_timeframe, VALID_TIMEFRAMES
+from stigma.walk_forward import audit_locked_oos, select_walk_forward_candidate
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger("matrix_runner")
 
-# Realistic broker transaction costs (in price units)
+# Realistic broker transaction costs (in price units — proxy model, not live fills)
 COST_SPEC = {
     # Forex Majors (MT5)
     "EURUSD": {"spread": 0.00010, "commission": 0.00004, "slippage": 0.00002},
@@ -90,90 +102,116 @@ DATA_TARGETS = {
 
 TIMEFRAMES = ["M15", "H1"]
 STRATEGY_MODES = ["OU_ONLY", "MOM_ONLY"]
-MACRO_MODES = ["Autonomous", "Begonya_Macro"]
+# Explicitly separated macro modes (no longer mislabeling EMA200 as Begonya_Macro!)
+MACRO_MODES = ["Autonomous", "EMA200_Direction", "External_Begonya_Macro"]
+
 
 def evaluate_wf_split(
     df: pd.DataFrame,
     cost: dict,
-    macro_bias: int | str,
-    tf_min: int,
+    *,
+    macro_mode: str = "Autonomous",
+    macro_bias: int = 0,
+    external_macro_timeline: CausalMacroTimeline | None = None,
+    symbol: str = "SIMULATED",
+    source: str = "LOCAL",
+    timeframe: str | None = None,
+    tf_min: int | None = None,
     session_type: str = "auto",
     strategy_mode: str = "BOTH",
+    num_hypotheses_tested: int = 1,
+    historical_oos_already_reused: bool = True,
 ) -> dict:
-    """Split data chronologically into Train (60%), Val (20%), OOS (20%) with Funnel Diagnostics."""
+    """Split data chronologically into Train (60%), Val (20%), OOS (20%).
+
+    Does NOT compute or expose a leaked `full` split for model selection!
+    """
+    cfg_loaded = load_research_config()
+    cfg = cfg_loaded.data
+    wf_cfg = cfg["walk_forward"]
+
+    tf_norm = normalize_timeframe(timeframe=timeframe, timeframe_minutes=tf_min)
+    eff_tf_min = VALID_TIMEFRAMES[tf_norm]
+
     n = len(df)
-    i_train = int(n * 0.60)
-    i_val = int(n * 0.80)
+    i_train = int(n * float(wf_cfg["train_ratio"]))
+    i_val = int(n * (float(wf_cfg["train_ratio"]) + float(wf_cfg["val_ratio"])))
 
     df_train = df.iloc[:i_train]
     df_val = df.iloc[i_train:i_val]
     df_oos = df.iloc[i_val:]
 
-    res_train = backtest(
-        df_train,
+    common_kw = dict(
         spread=cost["spread"],
         commission=cost["commission"],
         slippage=cost["slippage"],
         macro_bias=macro_bias,
-        timeframe_minutes=tf_min,
+        macro_mode=macro_mode,
+        external_macro_timeline=external_macro_timeline,
+        symbol=symbol,
+        source=source,
+        timeframe=tf_norm,
+        timeframe_minutes=eff_tf_min,
         session_type=session_type,
         strategy_mode=strategy_mode,
+        config=cfg,
     )
-    res_val = backtest(
-        df_val,
-        spread=cost["spread"],
-        commission=cost["commission"],
-        slippage=cost["slippage"],
-        macro_bias=macro_bias,
-        timeframe_minutes=tf_min,
-        session_type=session_type,
-        strategy_mode=strategy_mode,
-    )
-    res_oos = backtest(
-        df_oos,
-        spread=cost["spread"],
-        commission=cost["commission"],
-        slippage=cost["slippage"],
-        macro_bias=macro_bias,
-        timeframe_minutes=tf_min,
-        session_type=session_type,
-        strategy_mode=strategy_mode,
-    )
-    res_full = backtest(
-        df,
-        spread=cost["spread"],
-        commission=cost["commission"],
-        slippage=cost["slippage"],
-        macro_bias=macro_bias,
-        timeframe_minutes=tf_min,
-        session_type=session_type,
-        strategy_mode=strategy_mode,
-    )
+
+    res_train = backtest(df_train, **common_kw)
+    res_val = backtest(df_val, **common_kw)
+    res_oos = backtest(df_oos, **common_kw)
 
     t_train = res_train.pop("trades_frame")
     t_val = res_val.pop("trades_frame")
     t_oos = res_oos.pop("trades_frame")
-    t_full = res_full.pop("trades_frame")
+
+    selection = select_walk_forward_candidate(
+        train_metrics=res_train,
+        val_metrics=res_val,
+        timeframe=tf_norm,
+        config=cfg,
+    )
+    oos_audit = audit_locked_oos(
+        selection_verdict=selection,
+        oos_metrics=res_oos,
+        timeframe=tf_norm,
+        num_hypotheses_tested=num_hypotheses_tested,
+        historical_oos_already_reused=historical_oos_already_reused,
+        config=cfg,
+    )
 
     return {
+        "config_hash": cfg_loaded.config_hash,
+        "timeframe": tf_norm,
+        "macro_mode": macro_mode,
         "train": res_train,
         "val": res_val,
         "oos": res_oos,
-        "full": res_full,
+        "selection_verdict": selection.to_dict(),
+        "oos_audit": oos_audit,
         "bars_total": n,
         "bars_train": len(df_train),
         "bars_val": len(df_val),
         "bars_oos": len(df_oos),
+        "trades_train_count": len(t_train),
+        "trades_val_count": len(t_val),
         "trades_oos_count": len(t_oos),
-        "trades_full_count": len(t_full),
-        "funnel_counts": res_full.get("funnel_counts", {}),
+        "funnel_counts_insample": {
+            k: int(res_train.get("funnel_counts", {}).get(k, 0)) + int(res_val.get("funnel_counts", {}).get(k, 0))
+            for k in res_train.get("funnel_counts", {})
+        },
     }
 
-def run_all_matrices() -> dict:
-    results = {}
-    data_cache: dict[str, pd.DataFrame] = {}
 
-    # 1. Fetch MT5 Data
+def run_all_matrices(macro_history_path: str | Path = "benchmark/macro_gate_history.jsonl") -> dict:
+    cfg_loaded = load_research_config()
+    cfg_hash = cfg_loaded.config_hash
+    model_ver = str(cfg_loaded.data.get("model_version", "stigma-phase1-v1"))
+    external_tl = CausalMacroTimeline.from_jsonl(macro_history_path)
+
+    results = {}
+    data_cache: dict[str, pd.DataFrame | None] = {}
+
     logger.info("=== STEP 1: Fetching MT5 Data (M15 & H1) ===")
     for sym in DATA_TARGETS["MT5"]["symbols"]:
         for tf in TIMEFRAMES:
@@ -183,12 +221,11 @@ def run_all_matrices() -> dict:
                 t0 = time.time()
                 df = fetch_mt5(sym, timeframe=tf, bars=target_bars)
                 data_cache[key] = df
-                logger.info("Fetched %s: %d bars in %.2fs (%s to %s)", key, len(df), time.time() - t0, df.index[0], df.index[-1])
+                logger.info("Fetched %s: %d bars in %.2fs", key, len(df), time.time() - t0)
             except Exception as exc:
                 logger.error("Failed fetching %s: %s", key, exc)
                 data_cache[key] = None
 
-    # 2. Fetch Binance Data
     logger.info("=== STEP 2: Fetching Binance Data (M15 & H1) ===")
     for sym in DATA_TARGETS["BINANCE"]["symbols"]:
         for tf in TIMEFRAMES:
@@ -198,224 +235,135 @@ def run_all_matrices() -> dict:
                 t0 = time.time()
                 df = fetch_binance(sym, timeframe=tf, bars=target_bars, pause=0.03)
                 data_cache[key] = df
-                logger.info("Fetched %s: %d bars in %.2fs (%s to %s)", key, len(df), time.time() - t0, df.index[0], df.index[-1])
+                logger.info("Fetched %s: %d bars in %.2fs", key, len(df), time.time() - t0)
             except Exception as exc:
                 logger.error("Failed fetching %s: %s", key, exc)
                 data_cache[key] = None
 
-    # 3. Execute Matrix Combinations
-    total_combos = len(DATA_TARGETS["MT5"]["symbols"] + DATA_TARGETS["BINANCE"]["symbols"]) * len(TIMEFRAMES) * len(STRATEGY_MODES) * len(MACRO_MODES)
-    logger.info("=== STEP 3: Executing Walk-Forward Matrix (%d Combinations) ===", total_combos)
+    all_symbols = (
+        [("MT5", s) for s in DATA_TARGETS["MT5"]["symbols"]]
+        + [("BINANCE", s) for s in DATA_TARGETS["BINANCE"]["symbols"]]
+    )
+    total_combos = len(all_symbols) * len(TIMEFRAMES) * len(STRATEGY_MODES) * len(MACRO_MODES)
+    logger.info("=== STEP 3: Executing Leak-Free Walk-Forward Matrix (%d Combinations, config_hash=%s) ===", total_combos, cfg_hash[:12])
     combo_id = 0
-
-    all_symbols = [
-        ("MT5", s) for s in DATA_TARGETS["MT5"]["symbols"]
-    ] + [
-        ("BINANCE", s) for s in DATA_TARGETS["BINANCE"]["symbols"]
-    ]
 
     for source, sym in all_symbols:
         cost = COST_SPEC[sym]
         session_type = "binance" if source == "BINANCE" else "mt5"
         for tf in TIMEFRAMES:
-            tf_min = 15 if tf == "M15" else 60
+            tf_min = VALID_TIMEFRAMES[tf]
             key = f"{source}_{sym}_{tf}"
             df = data_cache.get(key)
 
             for strat in STRATEGY_MODES:
-                for mode in MACRO_MODES:
+                for macro_mode in MACRO_MODES:
                     combo_id += 1
-                    combo_name = f"{sym}_{tf}_{strat}_{mode}"
-                    logger.info("[%d/%d] Running %s (%s)", combo_id, total_combos, combo_name, source)
+                    ident = build_strategy_identity(
+                        symbol=sym,
+                        timeframe=tf,
+                        strategy_mode=strat,
+                        macro_mode=macro_mode,
+                        source=source,
+                        model_version=model_ver,
+                        config_hash=cfg_hash,
+                    )
+                    combo_name = f"{sym}_{tf}_{strat}_{macro_mode}"
+                    logger.info("[%d/%d] Running %s (%s)", combo_id, total_combos, ident.strategy_id, source)
 
                     if df is None or len(df) < 500:
                         results[combo_name] = {
+                            "strategy_id": ident.strategy_id,
+                            "config_hash": cfg_hash,
+                            "lifecycle_status": "BLOCKED",
                             "status": "BLOCKED",
                             "reason": f"Data unavailable or insufficient for {key}",
                             "symbol": sym,
                             "timeframe": tf,
                             "strategy_mode": strat,
-                            "mode": mode,
+                            "macro_mode": macro_mode,
                             "source": source,
                         }
                         continue
-
-                    if mode == "Autonomous":
-                        macro_bias = 0
-                    else:
-                        # Dynamic causal macro bias calculated bar-by-bar against 200 EMA
-                        macro_bias = "dynamic"
 
                     t_start = time.time()
                     wf_data = evaluate_wf_split(
                         df,
                         cost,
-                        macro_bias=macro_bias,
+                        macro_mode=macro_mode,
+                        external_macro_timeline=external_tl if macro_mode == "External_Begonya_Macro" else None,
+                        symbol=sym,
+                        source=source,
+                        timeframe=tf,
                         tf_min=tf_min,
                         session_type=session_type,
                         strategy_mode=strat,
+                        num_hypotheses_tested=total_combos,
+                        historical_oos_already_reused=True,
                     )
                     elapsed = time.time() - t_start
 
-                    # Realistic Walk-Forward Whitelist Criteria (Phase 4):
-                    # 1. OOS Trades: >= 10 for M15, >= 8 for H1
-                    # 2. OOS Performance: Net PnL > 0 and Profit Factor >= 1.15
-                    # 3. Stability: In-Sample (Train+Val) Net PnL > 0 OR (Full Net PnL > 0 and Full PF >= 1.05)
-                    # 4. Risk: OOS Max Drawdown < 20% (< 0.20)
-                    oos = wf_data["oos"]
-                    train = wf_data["train"]
-                    val = wf_data["val"]
-                    full = wf_data["full"]
+                    # Selection decision comes STRICTLY from Train+Validation (`selection_verdict`)!
+                    decision = wf_data["selection_verdict"]["selection_status"]
 
-                    trades_oos = wf_data["trades_oos_count"]
-                    oos_net = oos.get("net_pnl", 0.0)
-                    oos_pf = oos.get("profit_factor", 0.0)
-                    oos_dd = oos.get("max_drawdown_pct", 1.0)
-                    train_net = train.get("net_pnl", 0.0)
-                    val_net = val.get("net_pnl", 0.0)
-                    insample_net = train_net + val_net
-                    full_net = full.get("net_pnl", 0.0)
-                    full_pf = full.get("profit_factor", 0.0)
-
-                    min_oos = 6 if tf == "H1" else 10
-                    oos_ok = (trades_oos >= min_oos and oos_net > 0 and oos_pf >= 1.15)
-                    insample_or_full_ok = (insample_net > 0) or (full_net > 0)
-                    dd_ok = (oos_dd < 0.20)
-
-                    if oos_ok and insample_or_full_ok and dd_ok:
-                        decision = "WHITELISTED"
-                    elif trades_oos < min_oos:
-                        decision = "INCONCLUSIVE"
-                    else:
-                        decision = "REJECTED"
-
-                    fc = wf_data.get("funnel_counts", {})
                     results[combo_name] = {
+                        "strategy_id": ident.strategy_id,
+                        "config_hash": cfg_hash,
+                        "model_version": model_ver,
+                        "lifecycle_status": decision,
                         "status": decision,
+                        "confirmed_positive_edge": False,
                         "symbol": sym,
                         "timeframe": tf,
                         "strategy_mode": strat,
-                        "mode": mode,
+                        "macro_mode": macro_mode,
                         "source": source,
-                        "macro_bias": macro_bias,
+                        "execution_model": "OHLC_BAR_SIMULATION",
                         "execution_time_sec": round(elapsed, 2),
                         "cost_parameters": cost,
                         "walk_forward": wf_data,
-                        "funnel_summary": {
-                            "bars_evaluated": fc.get("bars_evaluated", 0),
-                            "veto_session_hours": fc.get("veto_session_hours", 0),
-                            "veto_random_walk": fc.get("veto_random_walk", 0),
-                            "regime_ou_mr": fc.get("regime_ou_mr_bars", 0),
-                            "regime_kalman_mom": fc.get("regime_kalman_mom_bars", 0),
-                            "passed_ou_hl": fc.get("passed_ou_halflife", 0),
-                            "passed_yz_vol": fc.get("passed_yz_vol", 0),
-                            "passed_z_setup": fc.get("passed_zscore_setup", 0),
-                            "rejected_high_cost_to_sl": fc.get("rejected_high_cost_to_sl", 0),
-                            "rejected_low_rr": fc.get("rejected_low_rr", 0),
-                            "trades_opened": fc.get("trades_opened", 0),
-                        },
                     }
-                    logger.info(
-                        "-> Decision: %s | OOS Trades: %d | OOS PnL: %.2f | OOS PF: %.2f | Full PnL: %.2f | Funnel Open: %d",
-                        decision, trades_oos, oos_net, oos_pf, full_net, fc.get("trades_opened", 0)
-                    )
 
-    # Save complete matrix results
     out_dir = Path("reports")
     out_dir.mkdir(parents=True, exist_ok=True)
     matrix_file = out_dir / "walk_forward_matrix.json"
-    with open(matrix_file, "w", encoding="utf-8") as f_out:
-        json.dump(results, f_out, indent=2, default=str)
+    matrix_file.write_text(json.dumps(results, indent=2, default=str), encoding="utf-8")
 
-    # Generate and save updated whitelist.json
-    whitelisted_list = []
-    for cname, res in results.items():
-        if res.get("status") == "WHITELISTED":
-            wf = res["walk_forward"]
-            oos_m = wf["oos"]
-            train_m = wf["train"]
-            full_m = wf["full"]
-            whitelisted_list.append({
-                "identifier": cname,
-                "symbol": res["symbol"],
-                "timeframe": res["timeframe"],
-                "strategy_mode": res["strategy_mode"],
-                "mode": res["mode"],
-                "source": res["source"],
-                "cost_parameters": res["cost_parameters"],
-                "oos_metrics": {
-                    "trades": wf["trades_oos_count"],
-                    "win_rate": oos_m.get("win_rate", 0.0),
-                    "profit_factor": oos_m.get("profit_factor", 0.0),
-                    "net_pnl": oos_m.get("net_pnl", 0.0),
-                    "avg_r": oos_m.get("avg_return_r", 0.0),
-                    "expectancy": oos_m.get("expectancy", 0.0),
-                    "max_drawdown_pct": oos_m.get("max_drawdown_pct", 0.0),
-                },
-                "train_metrics": {
-                    "trades": train_m.get("trades", 0) if isinstance(train_m.get("trades"), int) else len(train_m.get("trades", [])),
-                    "win_rate": train_m.get("win_rate", 0.0),
-                    "profit_factor": train_m.get("profit_factor", 0.0),
-                    "net_pnl": train_m.get("net_pnl", 0.0),
-                },
-                "full_metrics": {
-                    "trades": wf["trades_full_count"],
-                    "win_rate": full_m.get("win_rate", 0.0),
-                    "profit_factor": full_m.get("profit_factor", 0.0),
-                    "net_pnl": full_m.get("net_pnl", 0.0),
-                    "max_drawdown_pct": full_m.get("max_drawdown_pct", 0.0),
-                },
-                "status": "WHITELISTED",
-                "audit_notes": (
-                    f"Passed Phase 4 walk-forward stability under real broker costs "
-                    f"(spread={res['cost_parameters']['spread']}, commission={res['cost_parameters']['commission']}, slippage={res['cost_parameters']['slippage']}). "
-                    f"OOS PnL: +{oos_m.get('net_pnl', 0.0):.2f} (PF {oos_m.get('profit_factor', 0.0):.2f}) across {wf['trades_oos_count']} trades. "
-                    f"Full PnL: +{full_m.get('net_pnl', 0.0):.2f} across {wf['trades_full_count']} trades. Max DD: {oos_m.get('max_drawdown_pct', 0.0)*100:.2f}%."
-                )
-            })
+    # Separate registry sections cleanly (NEVER classify candidates as WHITELISTED or CONFIRMED_POSITIVE_EDGE!)
+    forward_candidates = [r for r in results.values() if r.get("lifecycle_status") == "FORWARD_CANDIDATE"]
+    rejected_list = [r for r in results.values() if r.get("lifecycle_status") == "REJECTED"]
+    inconclusive_list = [r for r in results.values() if r.get("lifecycle_status") == "INCONCLUSIVE"]
+    blocked_list = [r for r in results.values() if r.get("lifecycle_status") == "BLOCKED"]
 
-    counts = {
-        "total_evaluated": len(results),
-        "whitelisted": sum(1 for r in results.values() if r.get("status") == "WHITELISTED"),
-        "rejected": sum(1 for r in results.values() if r.get("status") == "REJECTED"),
-        "inconclusive": sum(1 for r in results.values() if r.get("status") == "INCONCLUSIVE"),
-        "blocked": sum(1 for r in results.values() if r.get("status") == "BLOCKED"),
-    }
-
-    whitelist_data = {
-        "version": "5.0.0",
+    registry_data = {
+        "version": "7.0.0-phase1-isolated",
+        "config_hash": cfg_hash,
+        "model_version": model_ver,
         "decision_timestamp_utc": pd.Timestamp.now(tz="UTC").isoformat(),
-        "whitelist_criteria": {
-            "min_oos_trades": ">= 10 for M15, >= 6 for H1",
-            "min_oos_profit_factor": 1.15,
-            "min_oos_net_pnl": "> 0.0",
-            "max_drawdown_pct": "< 0.20",
-            "walk_forward_stability": "In-sample (Train+Val) net PnL > 0 OR Full net PnL > 0 and Full PF >= 1.05",
-            "cost_inclusion": "Real broker spread, commission, and adverse slippage included",
-            "session_filter": "Active institutional trading hours enforced",
-            "rr_filter": "Net R:R >= 1.6 and Risk >= 3.5 * Cost",
-            "regime_isolation": "Isolated OU_ONLY vs MOM_ONLY execution",
-            "htf_anchor": "200-bar EMA structural trend filter for Momentum",
-            "flat_slope_lock": "Kalman velocity <= 0.12*ATR and EMA slope <= 2.5*ATR for Mean Reversion"
+        "selection_protocol": {
+            "selection_splits_used": ["train", "val"],
+            "oos_used_in_selection": False,
+            "full_used_in_selection": False,
+            "num_hypotheses_tested": total_combos,
+            "confirmed_positive_edge_count": 0,
         },
-        "whitelisted_strategies": whitelisted_list,
+        "forward_candidates": forward_candidates,
+        "historical_rejected_strategies": rejected_list,
+        "historical_inconclusive_strategies": inconclusive_list,
         "summary": {
-            **counts,
-            "status": "STRATEGY_WHITELISTED" if counts["whitelisted"] > 0 else "NO_STRATEGIES_WHITELISTED",
-            "rationale": (
-                f"Phase 4 HTF trend anchor, flat slope OU lock, early breakeven, and dynamic macro bias "
-                f"evaluated across 56 combinations. {counts['whitelisted']} strategies met full institutional whitelist standards."
-            )
-        }
+            "total_evaluated": len(results),
+            "forward_candidates": len(forward_candidates),
+            "rejected": len(rejected_list),
+            "inconclusive": len(inconclusive_list),
+            "blocked": len(blocked_list),
+            "confirmed_positive_edge": 0,
+        },
     }
-
     whitelist_file = out_dir / "whitelist.json"
-    with open(whitelist_file, "w", encoding="utf-8") as f_wl:
-        json.dump(whitelist_data, f_wl, indent=2, default=str)
-
-    logger.info("Matrix execution complete. Saved to %s and %s", matrix_file, whitelist_file)
+    whitelist_file.write_text(json.dumps(registry_data, indent=2, default=str), encoding="utf-8")
+    logger.info("Leak-free matrix complete. Saved to %s and %s", matrix_file, whitelist_file)
     return results
+
 
 if __name__ == "__main__":
     run_all_matrices()
-

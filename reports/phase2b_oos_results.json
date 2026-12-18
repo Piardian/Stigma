@@ -1,0 +1,317 @@
+{
+  "phase": "PHASE_2B_STAGE2_OOS_AND_DECISION",
+  "config_hash": "59e7cb6361e029d33ab497c4d761ee98f0e71a4d45b181732af691af48e4cf7a",
+  "family_size": 14,
+  "locked_evaluated_count": 0,
+  "oos_results_by_hypothesis": {},
+  "final_classifications": [
+    {
+      "hypothesis_id": "H01",
+      "symbol": "EURUSD",
+      "macro_mode": "Autonomous",
+      "arm": "EURUSD_H1_OU_ONLY_Autonomous",
+      "strategy_id": "LOCAL_FROZEN:EURUSD:H1:OU_ONLY:Autonomous:stigma-phase1-v1@59e7cb6361e0",
+      "oos_independently_clean": false,
+      "train_val_gate_status": "REJECTED",
+      "oos_evaluated": false,
+      "oos_multiple_testing": {
+        "p_raw": 1.0,
+        "p_holm": 1.0,
+        "q_bh": 1.0
+      },
+      "train_val_exploratory_multiple_testing": {
+        "p_raw": 0.41985801419858015,
+        "p_holm": 1.0,
+        "q_bh": 0.5878012198780123
+      },
+      "final_status": "FAILED",
+      "rationale": "Failed Train/Validation selection gate (NON_POSITIVE_VAL_PNL(-3.1861), LOW_VAL_PF(0.362<1.050)); OOS untouched."
+    },
+    {
+      "hypothesis_id": "H02",
+      "symbol": "EURUSD",
+      "macro_mode": "EMA200_Direction",
+      "arm": "EURUSD_H1_OU_ONLY_EMA200_Direction",
+      "strategy_id": "LOCAL_FROZEN:EURUSD:H1:OU_ONLY:EMA200_Direction:stigma-phase1-v1@59e7cb6361e0",
+      "oos_independently_clean": false,
+      "train_val_gate_status": "INCONCLUSIVE",
+      "oos_evaluated": false,
+      "oos_multiple_testing": {
+        "p_raw": 1.0,
+        "p_holm": 1.0,
+        "q_bh": 1.0
+      },
+      "train_val_exploratory_multiple_testing": {
+        "p_raw": 0.7131286871312869,
+        "p_holm": 1.0,
+        "q_bh": 0.8319834683198346
+      },
+      "final_status": "INCONCLUSIVE",
+      "rationale": "Train/Validation sample insufficient (INSUFFICIENT_VAL_TRADES(3<4)); OOS untouched."
+    },
+    {
+      "hypothesis_id": "H03",
+      "symbol": "GBPUSD",
+      "macro_mode": "Autonomous",
+      "arm": "GBPUSD_H1_OU_ONLY_Autonomous",
+      "strategy_id": "LOCAL_FROZEN:GBPUSD:H1:OU_ONLY:Autonomous:stigma-phase1-v1@59e7cb6361e0",
+      "oos_independently_clean": true,
+      "train_val_gate_status": "REJECTED",
+      "oos_evaluated": false,
+      "oos_multiple_testing": {
+        "p_raw": 1.0,
+        "p_holm": 1.0,
+        "q_bh": 1.0
+      },
+      "train_val_exploratory_multiple_testing": {
+        "p_raw": 0.3902609739026097,
+        "p_holm": 1.0,
+        "q_bh": 0.5878012198780123
+      },
+      "final_status": "FAILED",
+      "rationale": "Failed Train/Validation selection gate (NON_POSITIVE_VAL_PNL(-0.0253), LOW_VAL_PF(0.992<1.050)); OOS untouched."
+    },
+    {
+      "hypothesis_id": "H04",
+      "symbol": "GBPUSD",
+      "macro_mode": "EMA200_Direction",
+      "arm": "GBPUSD_H1_OU_ONLY_EMA200_Direction",
+      "strategy_id": "LOCAL_FROZEN:GBPUSD:H1:OU_ONLY:EMA200_Direction:stigma-phase1-v1@59e7cb6361e0",
+      "oos_independently_clean": true,
+      "train_val_gate_status": "INCONCLUSIVE",
+      "oos_evaluated": false,
+      "oos_multiple_testing": {
+        "p_raw": 1.0,
+        "p_holm": 1.0,
+        "q_bh": 1.0
+      },
+      "train_val_exploratory_multiple_testing": {
+        "p_raw": 0.5702429757024298,
+        "p_holm": 1.0,
+        "q_bh": 0.7257637872576379
+      },
+      "final_status": "INCONCLUSIVE",
+      "rationale": "Train/Validation sample insufficient (INSUFFICIENT_VAL_TRADES(1<4)); OOS untouched."
+    },
+    {
+      "hypothesis_id": "H05",
+      "symbol": "USDJPY",
+      "macro_mode": "Autonomous",
+      "arm": "USDJPY_H1_OU_ONLY_Autonomous",
+      "strategy_id": "LOCAL_FROZEN:USDJPY:H1:OU_ONLY:Autonomous:stigma-phase1-v1@59e7cb6361e0",
+      "oos_independently_clean": false,
+      "train_val_gate_status": "INCONCLUSIVE",
+      "oos_evaluated": false,
+      "oos_multiple_testing": {
+        "p_raw": 1.0,
+        "p_holm": 1.0,
+        "q_bh": 1.0
+      },
+      "train_val_exploratory_multiple_testing": {
+        "p_raw": 0.0005999400059994001,
+        "p_holm": 0.008399160083991601,
+        "q_bh": 0.008399160083991601
+      },
+      "final_status": "INCONCLUSIVE",
+      "rationale": "Train/Validation sample insufficient (INSUFFICIENT_VAL_TRADES(1<4)); OOS untouched."
+    },
+    {
+      "hypothesis_id": "H06",
+      "symbol": "USDJPY",
+      "macro_mode": "EMA200_Direction",
+      "arm": "USDJPY_H1_OU_ONLY_EMA200_Direction",
+      "strategy_id": "LOCAL_FROZEN:USDJPY:H1:OU_ONLY:EMA200_Direction:stigma-phase1-v1@59e7cb6361e0",
+      "oos_independently_clean": false,
+      "train_val_gate_status": "INCONCLUSIVE",
+      "oos_evaluated": false,
+      "oos_multiple_testing": {
+        "p_raw": 1.0,
+        "p_holm": 1.0,
+        "q_bh": 1.0
+      },
+      "train_val_exploratory_multiple_testing": {
+        "p_raw": 0.004399560043995601,
+        "p_holm": 0.05719428057194281,
+        "q_bh": 0.030796920307969204
+      },
+      "final_status": "INCONCLUSIVE",
+      "rationale": "Train/Validation sample insufficient (INSUFFICIENT_VAL_TRADES(1<4)); OOS untouched."
+    },
+    {
+      "hypothesis_id": "H07",
+      "symbol": "AUDUSD",
+      "macro_mode": "Autonomous",
+      "arm": "AUDUSD_H1_OU_ONLY_Autonomous",
+      "strategy_id": "LOCAL_FROZEN:AUDUSD:H1:OU_ONLY:Autonomous:stigma-phase1-v1@59e7cb6361e0",
+      "oos_independently_clean": true,
+      "train_val_gate_status": "INCONCLUSIVE",
+      "oos_evaluated": false,
+      "oos_multiple_testing": {
+        "p_raw": 1.0,
+        "p_holm": 1.0,
+        "q_bh": 1.0
+      },
+      "train_val_exploratory_multiple_testing": {
+        "p_raw": 0.40575942405759424,
+        "p_holm": 1.0,
+        "q_bh": 0.5878012198780123
+      },
+      "final_status": "INCONCLUSIVE",
+      "rationale": "Train/Validation sample insufficient (INSUFFICIENT_VAL_TRADES(3<4)); OOS untouched."
+    },
+    {
+      "hypothesis_id": "H08",
+      "symbol": "AUDUSD",
+      "macro_mode": "EMA200_Direction",
+      "arm": "AUDUSD_H1_OU_ONLY_EMA200_Direction",
+      "strategy_id": "LOCAL_FROZEN:AUDUSD:H1:OU_ONLY:EMA200_Direction:stigma-phase1-v1@59e7cb6361e0",
+      "oos_independently_clean": true,
+      "train_val_gate_status": "INCONCLUSIVE",
+      "oos_evaluated": false,
+      "oos_multiple_testing": {
+        "p_raw": 1.0,
+        "p_holm": 1.0,
+        "q_bh": 1.0
+      },
+      "train_val_exploratory_multiple_testing": {
+        "p_raw": 0.061693830616938304,
+        "p_holm": 0.7403259674032596,
+        "q_bh": 0.28790454287904543
+      },
+      "final_status": "INCONCLUSIVE",
+      "rationale": "Train/Validation sample insufficient (INSUFFICIENT_VAL_TRADES(3<4)); OOS untouched."
+    },
+    {
+      "hypothesis_id": "H09",
+      "symbol": "NZDUSD",
+      "macro_mode": "Autonomous",
+      "arm": "NZDUSD_H1_OU_ONLY_Autonomous",
+      "strategy_id": "LOCAL_FROZEN:NZDUSD:H1:OU_ONLY:Autonomous:stigma-phase1-v1@59e7cb6361e0",
+      "oos_independently_clean": true,
+      "train_val_gate_status": "REJECTED",
+      "oos_evaluated": false,
+      "oos_multiple_testing": {
+        "p_raw": 1.0,
+        "p_holm": 1.0,
+        "q_bh": 1.0
+      },
+      "train_val_exploratory_multiple_testing": {
+        "p_raw": 0.271972802719728,
+        "p_holm": 1.0,
+        "q_bh": 0.543945605439456
+      },
+      "final_status": "FAILED",
+      "rationale": "Failed Train/Validation selection gate (NON_POSITIVE_VAL_PNL(-1.1320), LOW_VAL_PF(0.356<1.050)); OOS untouched."
+    },
+    {
+      "hypothesis_id": "H10",
+      "symbol": "NZDUSD",
+      "macro_mode": "EMA200_Direction",
+      "arm": "NZDUSD_H1_OU_ONLY_EMA200_Direction",
+      "strategy_id": "LOCAL_FROZEN:NZDUSD:H1:OU_ONLY:EMA200_Direction:stigma-phase1-v1@59e7cb6361e0",
+      "oos_independently_clean": true,
+      "train_val_gate_status": "INCONCLUSIVE",
+      "oos_evaluated": false,
+      "oos_multiple_testing": {
+        "p_raw": 1.0,
+        "p_holm": 1.0,
+        "q_bh": 1.0
+      },
+      "train_val_exploratory_multiple_testing": {
+        "p_raw": 0.1984801519848015,
+        "p_holm": 1.0,
+        "q_bh": 0.543945605439456
+      },
+      "final_status": "INCONCLUSIVE",
+      "rationale": "Train/Validation sample insufficient (INSUFFICIENT_VAL_TRADES(3<4)); OOS untouched."
+    },
+    {
+      "hypothesis_id": "H11",
+      "symbol": "USDCAD",
+      "macro_mode": "Autonomous",
+      "arm": "USDCAD_H1_OU_ONLY_Autonomous",
+      "strategy_id": "LOCAL_FROZEN:USDCAD:H1:OU_ONLY:Autonomous:stigma-phase1-v1@59e7cb6361e0",
+      "oos_independently_clean": true,
+      "train_val_gate_status": "REJECTED",
+      "oos_evaluated": false,
+      "oos_multiple_testing": {
+        "p_raw": 1.0,
+        "p_holm": 1.0,
+        "q_bh": 1.0
+      },
+      "train_val_exploratory_multiple_testing": {
+        "p_raw": 0.262973702629737,
+        "p_holm": 1.0,
+        "q_bh": 0.543945605439456
+      },
+      "final_status": "FAILED",
+      "rationale": "Failed Train/Validation selection gate (NON_POSITIVE_VAL_PNL(-1.9998), LOW_VAL_PF(0.431<1.050)); OOS untouched."
+    },
+    {
+      "hypothesis_id": "H12",
+      "symbol": "USDCAD",
+      "macro_mode": "EMA200_Direction",
+      "arm": "USDCAD_H1_OU_ONLY_EMA200_Direction",
+      "strategy_id": "LOCAL_FROZEN:USDCAD:H1:OU_ONLY:EMA200_Direction:stigma-phase1-v1@59e7cb6361e0",
+      "oos_independently_clean": true,
+      "train_val_gate_status": "REJECTED",
+      "oos_evaluated": false,
+      "oos_multiple_testing": {
+        "p_raw": 1.0,
+        "p_holm": 1.0,
+        "q_bh": 1.0
+      },
+      "train_val_exploratory_multiple_testing": {
+        "p_raw": 0.25177482251774824,
+        "p_holm": 1.0,
+        "q_bh": 0.543945605439456
+      },
+      "final_status": "FAILED",
+      "rationale": "Failed Train/Validation selection gate (NON_POSITIVE_VAL_PNL(-1.3367), LOW_VAL_PF(0.445<1.050)); OOS untouched."
+    },
+    {
+      "hypothesis_id": "H13",
+      "symbol": "USDCHF",
+      "macro_mode": "Autonomous",
+      "arm": "USDCHF_H1_OU_ONLY_Autonomous",
+      "strategy_id": "LOCAL_FROZEN:USDCHF:H1:OU_ONLY:Autonomous:stigma-phase1-v1@59e7cb6361e0",
+      "oos_independently_clean": true,
+      "train_val_gate_status": "REJECTED",
+      "oos_evaluated": false,
+      "oos_multiple_testing": {
+        "p_raw": 1.0,
+        "p_holm": 1.0,
+        "q_bh": 1.0
+      },
+      "train_val_exploratory_multiple_testing": {
+        "p_raw": 0.9579042095790421,
+        "p_holm": 1.0,
+        "q_bh": 0.998000199980002
+      },
+      "final_status": "FAILED",
+      "rationale": "Failed Train/Validation selection gate (NON_POSITIVE_TRAIN_PNL(-3.8566), LOW_TRAIN_PF(0.646<1.050), NON_POSITIVE_VAL_PNL(-1.5134), LOW_VAL_PF(0.549<1.050)); OOS untouched."
+    },
+    {
+      "hypothesis_id": "H14",
+      "symbol": "USDCHF",
+      "macro_mode": "EMA200_Direction",
+      "arm": "USDCHF_H1_OU_ONLY_EMA200_Direction",
+      "strategy_id": "LOCAL_FROZEN:USDCHF:H1:OU_ONLY:EMA200_Direction:stigma-phase1-v1@59e7cb6361e0",
+      "oos_independently_clean": true,
+      "train_val_gate_status": "INCONCLUSIVE",
+      "oos_evaluated": false,
+      "oos_multiple_testing": {
+        "p_raw": 1.0,
+        "p_holm": 1.0,
+        "q_bh": 1.0
+      },
+      "train_val_exploratory_multiple_testing": {
+        "p_raw": 0.998000199980002,
+        "p_holm": 1.0,
+        "q_bh": 0.998000199980002
+      },
+      "final_status": "INCONCLUSIVE",
+      "rationale": "Train/Validation sample insufficient (INSUFFICIENT_VAL_TRADES(3<4)); OOS untouched."
+    }
+  ]
+}

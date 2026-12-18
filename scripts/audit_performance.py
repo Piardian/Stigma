@@ -1,86 +1,37 @@
+"""Audit historical and schema-v3 paper simulation performance without conflating legacy vs isolated trades."""
+from __future__ import annotations
+
 import json
+from pathlib import Path
 import pandas as pd
 
-with open(r"C:\Users\piard\Desktop\StigmaProject\reports\performance_tracker.json", encoding="utf-8") as f:
-    data = json.load(f)
+ROOT = Path(__file__).resolve().parent.parent
+PERF_PATH = ROOT / "reports" / "performance_tracker.json"
 
-history = data.get("history", [])
-df = pd.DataFrame(history)
-df["time"] = pd.to_datetime(df["time"])
 
-print("=== OVERALL SUMMARY ===")
-print("Total Trades:", len(df))
-print("Total Net PnL ($):", round(df["net_pnl"].sum(), 2))
-print("Total Net R:", round(df["net_r"].sum(), 4))
-print("Total Gross R:", round(df["gross_r"].sum(), 4))
+def run_audit(perf_path: Path = PERF_PATH) -> dict:
+    data = json.loads(perf_path.read_text(encoding="utf-8"))
+    history = data.get("history", [])
+    if not history:
+        print("No closed simulation trades recorded.")
+        return {"total_trades": 0}
 
-win_r = df[df["net_r"] > 0]
-loss_r = df[df["net_r"] < 0]
-zero_r = df[df["net_r"] == 0]
-print(f"Positive R trades (> 0): {len(win_r)} ({len(win_r)/len(df)*100:.1f}%)")
-print(f"Negative R trades (< 0): {len(loss_r)} ({len(loss_r)/len(df)*100:.1f}%)")
-print(f"Scratch R trades (== 0): {len(zero_r)} ({len(zero_r)/len(df)*100:.1f}%)")
+    df = pd.DataFrame(history)
+    print("=== STIGMA PAPER SIMULATION AUDIT (NOT BROKER FILLS) ===")
+    print("Total Simulated Trades:", len(df))
+    print("Total Simulated Net PnL ($):", round(float(df["net_pnl"].sum()), 2))
+    print("Total Simulated Net R:", round(float(df["net_r"].sum()), 4))
+    print("Total Simulated Gross R:", round(float(df["gross_r"].sum()), 4))
 
-gross_win = df[df["net_pnl"] > 0]["net_pnl"].sum()
-gross_loss = abs(df[df["net_pnl"] < 0]["net_pnl"].sum())
-pf = (gross_win / gross_loss) if gross_loss > 0 else 999.0
-print(f"Gross Wins ($): +{gross_win:.2f}")
-print(f"Gross Losses ($): -{gross_loss:.2f}")
-print(f"Profit Factor ($): {pf:.2f}")
+    has_sid = df["strategy_id"].notna() if "strategy_id" in df.columns else pd.Series([False] * len(df))
+    print(f"Schema v3 Fully Attributed Trades (with unique strategy_id): {int(has_sid.sum())}")
+    print(f"Legacy Pre-Phase-1 Incomplete Attribution Trades: {int((~has_sid).sum())}")
+    return {
+        "total_trades": len(df),
+        "fully_attributed": int(has_sid.sum()),
+        "legacy_incomplete": int((~has_sid).sum()),
+    }
 
-gross_win_r = df[df["net_r"] > 0]["net_r"].sum()
-gross_loss_r = abs(df[df["net_r"] < 0]["net_r"].sum())
-pf_r = (gross_win_r / gross_loss_r) if gross_loss_r > 0 else 999.0
-print(f"Gross Win R: +{gross_win_r:.2f} R")
-print(f"Gross Loss R: -{gross_loss_r:.2f} R")
-print(f"Profit Factor (R): {pf_r:.2f}")
 
-print("\n=== EXIT REASONS ===")
-print(df["exit_reason"].value_counts())
-
-print("\n=== EXIT REASON PROFITABILITY ===")
-for reason, group in df.groupby("exit_reason"):
-    net_p = group["net_pnl"].sum()
-    net_r_val = group["net_r"].sum()
-    n_win = len(group[group["net_r"] > 0])
-    n_loss = len(group[group["net_r"] < 0])
-    print(f"{reason:20s}: count={len(group):2d} | Net PnL={net_p:9.2f}$ | Net R={net_r_val:6.2f}R | Win={n_win:2d} | Loss={n_loss:2d}")
-
-print("\n=== BY ASSET CLASS ===")
-crypto_syms = {"BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "DOGEUSDT", "ADAUSDT", "AVAXUSDT", "LINKUSDT", "SUIUSDT"}
-metals_syms = {"XAUUSD", "XAGUSD", "XPTUSD"}
-indices_syms = {"NAS100", "SP500", "US30", "DAX40", "UK100"}
-
-def categorize(sym):
-    if sym in crypto_syms: return "Crypto (Binance)"
-    if sym in metals_syms: return "Commodity/Metal (MT5)"
-    if sym in indices_syms: return "Stock Index (MT5)"
-    return "Forex (MT5)"
-
-df["category"] = df["symbol"].apply(categorize)
-for cat, group in df.groupby("category"):
-    net_p = group["net_pnl"].sum()
-    net_r_val = group["net_r"].sum()
-    n_win = len(group[group["net_r"] > 0])
-    n_loss = len(group[group["net_r"] < 0])
-    print(f"{cat:22s}: count={len(group):2d} | Net PnL={net_p:9.2f}$ | Net R={net_r_val:6.2f}R | Win={n_win:2d} | Loss={n_loss:2d}")
-
-print("\n=== BY INDIVIDUAL SYMBOL ===")
-for sym, group in df.groupby("symbol"):
-    net_p = group["net_pnl"].sum()
-    net_r_val = group["net_r"].sum()
-    n_win = len(group[group["net_r"] > 0])
-    n_loss = len(group[group["net_r"] < 0])
-    print(f"{sym:10s}: count={len(group):2d} | Net PnL={net_p:9.2f}$ | Net R={net_r_val:6.2f}R | Win={n_win:2d} | Loss={n_loss:2d}")
-
-print("\n=== TIMELINE (PHASE 1 vs PHASE 2) ===")
-# Phase 1: before Nov 10 expansion (Oct 20 to Nov 10 16:30)
-# Phase 2: after Nov 10 expansion (Nov 10 16:30 to Nov 14)
-cutoff = pd.to_datetime("2026-11-10 16:30:00+00:00")
-p1 = df[df["time"] <= cutoff]
-p2 = df[df["time"] > cutoff]
-
-print(f"Phase 1 (6 Whitelist Strategies, Oct 20 - Nov 10):")
-print(f"  Trades: {len(p1)} | Net PnL: +{p1['net_pnl'].sum():.2f}$ | Net R: +{p1['net_r'].sum():.2f}R | Win: {len(p1[p1['net_r']>0])} | Loss: {len(p1[p1['net_r']<0])}")
-print(f"Phase 2 (Full Universe 33 Assets, Nov 10 - Nov 14):")
-print(f"  Trades: {len(p2)} | Net PnL: +{p2['net_pnl'].sum():.2f}$ | Net R: +{p2['net_r'].sum():.2f}R | Win: {len(p2[p2['net_r']>0])} | Loss: {len(p2[p2['net_r']<0])}")
+if __name__ == "__main__":
+    run_audit()

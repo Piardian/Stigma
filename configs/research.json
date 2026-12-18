@@ -1,10 +1,103 @@
 {
+  "schema_version": "1.1.0",
+  "model_version": "stigma-phase1-v1",
+  "status": "RESEARCH_ONLY",
+  "live_execution_enabled": false,
+  "decision_window": {
+    "window_bars": 350,
+    "min_bars": 150,
+    "ou_regression_bars": 120
+  },
   "hurst_window": 100,
   "hurst_lags": [2, 4, 8, 16],
-  "random_walk_veto": [0.46, 0.54],
-  "mean_reversion": {"hurst_max": 0.46, "variance_ratio_max": 0.92, "half_life_min": 2.0, "half_life_max": 30.0},
-  "momentum": {"hurst_min": 0.54, "variance_ratio_min": 1.08},
-  "risk": {"stop_atr_multiple": 1.2, "max_concurrent_positions": 1},
-  "live_execution_enabled": false,
-  "status": "RESEARCH_ONLY"
+  "vr_lag": 2,
+  "multi_lag_vr": false,
+  "random_walk_veto": {
+    "hurst_min": 0.47,
+    "hurst_max": 0.53,
+    "vr_min": 0.95,
+    "vr_max": 1.05
+  },
+  "mean_reversion": {
+    "hurst_strict_max": 0.47,
+    "hurst_combo_max": 0.50,
+    "variance_ratio_combo_max": 0.90,
+    "min_phi": -0.02,
+    "half_life_min": 2.0,
+    "half_life_max": 40.0,
+    "max_velocity_atr": 0.12,
+    "max_ema200_slope_20bar_atr": 2.5,
+    "z_extreme_threshold": 2.20,
+    "z_turn_threshold": 2.05,
+    "candle_close_quantile": 0.60,
+    "stop_atr_multiple": 1.4,
+    "tp1_r_multiple": 1.15,
+    "tp2_r_multiple": 2.0,
+    "time_stop": {
+      "H1": {
+        "multiplier": 2.0,
+        "min_bars": 6,
+        "max_bars": 24,
+        "fallback_bars": 6
+      },
+      "M15": {
+        "multiplier": 3.0,
+        "min_bars": 16,
+        "max_bars": 48,
+        "fallback_bars": 16
+      },
+      "M5": {
+        "multiplier": 3.0,
+        "min_bars": 16,
+        "max_bars": 48,
+        "fallback_bars": 16
+      }
+    }
+  },
+  "momentum": {
+    "hurst_strict_min": 0.53,
+    "hurst_combo_min": 0.50,
+    "variance_ratio_combo_min": 1.10,
+    "min_velocity_atr": 0.05,
+    "stop_atr_multiple": 1.6,
+    "tp1_r_multiple": 1.0,
+    "tp2_r_multiple": 2.5,
+    "default_hold_bars": 24,
+    "trail_atr_multiple": 1.2
+  },
+  "risk": {
+    "min_risk_to_cost_multiple": 3.5,
+    "min_net_rr_tp2": 1.6,
+    "max_concurrent_positions": 1,
+    "sl_cooldown_bars": 4,
+    "max_same_currency_exposure": 2,
+    "extend_hold_floating_r": 0.50,
+    "extend_hold_multiplier": 2,
+    "enforce_currency_exposure_limit": true
+  },
+  "walk_forward": {
+    "train_ratio": 0.60,
+    "val_ratio": 0.20,
+    "oos_ratio": 0.20,
+    "min_train_trades": {
+      "M15": 15,
+      "H1": 10,
+      "M5": 15
+    },
+    "min_val_trades": {
+      "M15": 6,
+      "H1": 4,
+      "M5": 6
+    },
+    "min_train_profit_factor": 1.05,
+    "min_val_profit_factor": 1.05,
+    "max_val_drawdown_pct": 0.20,
+    "min_oos_audit_trades": {
+      "M15": 10,
+      "H1": 6,
+      "M5": 10
+    },
+    "min_oos_audit_profit_factor": 1.15,
+    "max_oos_audit_drawdown_pct": 0.20
+  }
 }
